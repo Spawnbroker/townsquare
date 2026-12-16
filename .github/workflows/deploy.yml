@@ -1,15 +1,29 @@
 name: Deploy to GitHub Pages
+
+# Not triggered by pushes. It runs:
+# - from release-please.yml, when merging a release PR creates a release
+# - by hand, from the Actions tab ("Run workflow"), to redeploy
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref (tag, branch or SHA) to build and deploy"
+        required: true
+        type: string
+  workflow_dispatch:
+
 jobs:
   build-and-deploy:
-    concurrency: ci-${{ github.ref }}
+    concurrency: deploy-pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v2
+        with:
+          # workflow_call passes the release tag; a manual run uses the branch picked in the UI
+          ref: ${{ inputs.ref || github.ref }}
 
       - uses: actions/setup-node@v2
         with:

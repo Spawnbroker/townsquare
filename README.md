@@ -1,6 +1,8 @@
 # Blood on the Clocktower Grimoire & Town Square
 
-> :warning: **This project is no longer actively maintained** and will only receive critical bug fixes. :warning:
+> **This is a continuation of [bra1n/townsquare](https://github.com/bra1n/townsquare)**, the Blood on the Clocktower
+> Town Square originally created by [Steffen Baumgart (bra1n)](https://github.com/bra1n). The original project is no
+> longer maintained; this repository picks up where it left off.
 
 ![social](https://user-images.githubusercontent.com/325521/102897760-d1147b00-4468-11eb-9d7b-63a204bc9fc1.png)
 
@@ -109,6 +111,7 @@ For base game characters, it is sufficient to only provide the ID, similar to wh
 
 ## Acknowledgements and Copyrights
 
+* Originally created by [Steffen Baumgart (bra1n)](https://github.com/bra1n) at [bra1n/townsquare](https://github.com/bra1n/townsquare), licensed under [GPL-3.0](LICENSE)
 * [Blood on the Clocktower](https://bloodontheclocktower.com/) is a trademark of Steven Medway and [The Pandemonium Institute](https://www.thepandemoniuminstitute.com/)
 * Night reminders and other auxiliary text written by [Ben Finney](http://bignose.whitetree.org/projects/botc/diy/)
 * Iconography by [Font Awesome](https://fontawesome.com/)
@@ -118,7 +121,7 @@ For base game characters, it is sufficient to only provide the ID, similar to wh
 
 This project and its website are provided free of charge and not affiliated with The Pandemonium Institute in any way.
 
-## Donations
-This project will always be available free of charge, since I love building cool things and playing Blood on the Clocktower. If you still want to support me with a donation, you can do that here:
+## Supporting the Original Author
+This project is built on bra1n's work. If you want to thank bra1n with a donation, you can do that here:
 
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.me/bra1n)
