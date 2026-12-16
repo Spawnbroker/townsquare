@@ -3,6 +3,13 @@
   "version": "2.16.2",
   "description": "Blood on the Clocktower Town Square",
   "author": "Steffen Baumgart",
+  "contributors": [
+    "Spawnbroker (https://github.com/Spawnbroker)"
+  ],
+  "homepage": "https://spawnbroker.github.io/townsquare/",
+  "bugs": {
+    "url": "https://github.com/Spawnbroker/townsquare/issues"
+  },
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build ./src/main.js",
@@ -41,6 +48,6 @@
   "license": "GPL-3.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com//bra1n/townsquare.git"
+    "url": "https://github.com/Spawnbroker/townsquare.git"
   }
 }

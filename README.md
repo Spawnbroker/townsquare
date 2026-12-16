@@ -9,7 +9,7 @@
 This is an unofficial online tool to run Blood on the Clocktower games through Discord or other digital means.
 It is supposed to aid storytellers and players by allowing them to quickly set up games, run votes and much more.
 
-[You can try it online!](https://clocktower.online)
+[You can try it online!](https://spawnbroker.github.io/townsquare/)
 
 If you want to learn more about how to use the app as a player, [JayBotC](https://www.youtube.com/channel/UCNZy-4Rp877XtTHaIZdWYFQ) kindly created two tutorial videos.
 
@@ -54,14 +54,14 @@ for example. The logo will be shown to your players after they have enabled cust
 ### Custom Character Support
 
 In order to add custom characters to your local Grimoire, you need to create a JSON definition for them,
-similar to what is provided in the [`roles.json`](https://github.com/bra1n/townsquare/blob/main/src/roles.json) for the 3 base editions. Here's an example of how such a character
+similar to what is provided in the [`roles.json`](https://github.com/Spawnbroker/townsquare/blob/main/src/roles.json) for the 3 base editions. Here's an example of how such a character
 definition file might be written:
 
 ```json
 [
   {
     "id": "acrobat",
-    "image": "https://github.com/bra1n/townsquare/blob/main/src/assets/icons/acrobat.png?raw=true",
+    "image": "https://github.com/Spawnbroker/townsquare/blob/main/src/assets/icons/acrobat.png?raw=true",
     "edition": "custom",
     "firstNight": 0,
     "firstNightReminder": "",

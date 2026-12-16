@@ -40,7 +40,7 @@
       <br />
       To play with custom characters, please read
       <a
-        href="https://github.com/bra1n/townsquare#custom-characters"
+        href="https://github.com/Spawnbroker/townsquare#custom-character-support"
         target="_blank"
         >the documentation</a
       >
