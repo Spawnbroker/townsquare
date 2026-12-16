@@ -2,19 +2,20 @@ name: Lint Code Base
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main]
 
 jobs:
   build:
     name: Lint Code Base
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '14'
-      - run: npm install
+          node-version: "26"
+          cache: npm
+      # npm ci installs exactly what package-lock.json pins (e.g. the Prettier version)
+      - run: npm ci
       - run: npm run lint-ci
-
