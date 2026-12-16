@@ -61,10 +61,9 @@ state from players.
 
 Follow the existing style; match the surrounding file.
 
-- JavaScript: double quotes, semicolons, 2-space indent, no trailing commas, arrow functions without parentheses
-  around a single parameter (`x => ...`). This is the original Prettier 1/2 style. The installed Prettier 3 wants
-  trailing commas and parens, which is why `lint-ci` currently fails. **Do not reformat files wholesale** to satisfy
-  it; that is a separate, deliberate change.
+- Formatting is Prettier 3 with its defaults (double quotes, semicolons, 2-space indent, trailing commas,
+  parentheses around arrow-function parameters), enforced through ESLint. Run `npm run lint` to auto-format rather
+  than formatting by hand.
 - Vue 2 Options API (`data`, `computed`, `methods`). Read state with `mapState` / `mapGetters`; change it with
   `this.$store.commit("module/mutation", payload)`. Most changes are direct mutations; actions are rare (e.g. `players/randomize`, `players/clearRoles`).
 - Simple setters use the `set(key)` / `toggle(key)` helper pattern in the store modules.
