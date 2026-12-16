@@ -88,8 +88,14 @@ Follow the existing style; match the surrounding file.
 ## Workflow
 
 - The user works on branches off `main` and opens pull requests against `main`.
-- Update `CHANGELOG.md` with each user-facing change (a CI check enforces this unless the PR has the
-  `no changelog` label).
+- PRs are squash-merged, so the **PR title becomes the commit message** and must follow
+  [Conventional Commits](https://www.conventionalcommits.org/): `type: description` or `type(scope): description`
+  (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `perf`, ...). `.github/workflows/pr-title.yml` enforces it.
+  When suggesting a commit message or PR title, use this format.
+- **Do not edit `CHANGELOG.md` by hand.** release-please (`.github/workflows/release-please.yml`) generates it from
+  the commits on `main`: `feat` bumps the minor version, `fix` the patch, `feat!` or a `BREAKING CHANGE:` footer the
+  major. It keeps a release PR open; merging that PR tags the version and publishes a GitHub Release. Config lives in
+  `release-please-config.json` and `.release-please-manifest.json`; don't bump `version` in `package.json` manually.
 - Run `npm run build` before opening a PR to make sure it compiles.
 - **Merging to `main` deploys**: `.github/workflows/deploy.yml` builds and publishes `dist/` to the `gh-pages` branch.
 
