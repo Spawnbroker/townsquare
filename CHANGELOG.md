@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.3](https://github.com/Spawnbroker/townsquare/compare/v2.16.2...v2.16.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* maintainer links, point to new maintainer ([#3](https://github.com/Spawnbroker/townsquare/issues/3)) ([f0f7e69](https://github.com/Spawnbroker/townsquare/commit/f0f7e698e47a1059a6626840b17f3b617618d511))
+
 ## 2.16.2
 - fixed custom script format to support new script tool JSON
 - updated packages to be compatible with Node >= 18 again
