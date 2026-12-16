@@ -11,7 +11,7 @@ Before submitting your contribution, please make sure to take a moment and read 
 
 ## Issue Reporting Guidelines
 
-- Report a new issue either through [GitHub](https://github.com/bra1n/townsquare/issues/new/choose) or [Email](mailto:steffen@baumgart.biz)
+- Report a new issue through [GitHub](https://github.com/Spawnbroker/townsquare/issues/new/choose)
 - Please include with your issue the browser and operating system you're using as well as steps necessary to reproduce the bug, if any
 - Be patient, I'm working on this project in my spare time :-)
 
@@ -58,17 +58,12 @@ The development server can be started with `npm run serve`.
 
 ### Deploying to GitHub pages or with a non-root path
 
-Deploying a forked version to GitHub Pages or running your local
-development copy in a sub-path (instead of the web root) will require you to modify
-the `vue.config.js` and configure the path at which the website will be served, as well
-as removing the CNAME file and updating the GitHub pages configuration. Otherwise, your fork
-will think it should be served at clocktower.online instead of \<user\>.github.io/townsquare/.
-
-For example, deploying your forked `townsquare` project to GitHub pages would need the following
-`vue.config.js` changes: 
+Production builds are configured to be served from `/townsquare/`, which matches a GitHub Pages
+project site such as `<user>.github.io/townsquare/`. To serve the site from a different path, or
+from the web root of a custom domain, change `publicPath` in `vue.config.js`:
 ```js
 module.exports = {
-  publicPath: process.env.NODE_ENV === "production" ? "/townsquare/" : "/"
+  publicPath: process.env.NODE_ENV === "production" ? "/" : "/",
 };
 ```
 
