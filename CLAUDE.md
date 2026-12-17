@@ -25,6 +25,7 @@ npm run lint                      # ESLint + Prettier, auto-fixes
 npm run lint-ci                   # lint without fixing, fails on any warning
 npm test                          # run the tests once (Vitest)
 npm run test:watch                # re-run tests on file changes
+npm run test:coverage             # tests plus a coverage table; HTML report in coverage/index.html
 
 # live session server, local mode (plain ws on port 8081, no certs needed)
 cd server && NODE_ENV=development node index.js

@@ -147,7 +147,15 @@ $ npm test
 
 # re-run the tests whenever a file changes
 $ npm run test:watch
+
+# run the tests and show how much of the code they cover
+$ npm run test:coverage
 ```
+
+`npm run test:coverage` prints a table of every file in `src/` and `server/` with the share of lines, branches and
+functions the tests run, and writes a browsable report to `coverage/index.html` (open it to see uncovered lines
+highlighted). Files without tests show 0%. `server/index.js` also shows 0% even though it is tested: its tests run it
+as a separate process, which coverage doesn't measure.
 
 ### Writing tests
 
