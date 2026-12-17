@@ -3,7 +3,7 @@ This is the home of the NodeJS live session backend.
 It allows a Storyteller and their player to communicate through
 a Websocket interface with each other.
 
-In order to run it, you need a recent NodeJS version (v12+) and a set
+In order to run it, you need Node.js 24.15 or later (see `.nvmrc` in the project root) and a set
 of SSL Certificate and Key files in order to run the socket through
 a secured connection.
 

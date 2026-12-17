@@ -1,4 +1,4 @@
-class LiveSession {
+export class LiveSession {
   constructor(store) {
     this._wss = "wss://live.clocktower.online:8080/";
     // this._wss = "ws://localhost:8081/"; // uncomment if using local server with NODE_ENV=development
