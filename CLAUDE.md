@@ -21,6 +21,8 @@ npm run serve                     # dev server with hot reload (http://localhost
 npm run build                     # production build into dist/
 npm run lint                      # ESLint + Prettier, auto-fixes
 npm run lint-ci                   # lint without fixing, fails on any warning
+npm test                          # run the tests once (Vitest)
+npm run test:watch                # re-run tests on file changes
 
 # live session server, local mode (plain ws on port 8081, no certs needed)
 cd server && NODE_ENV=development node index.js
@@ -28,7 +30,13 @@ cd server && NODE_ENV=development node index.js
 
 To use the local server, switch `this._wss` in `src/store/socket.js` to `ws://localhost:8081/` (do not commit that change).
 
-There is no test framework or `npm test` script yet. One must be set up before the testing rule below can be met.
+Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
+`engines` in `package.json` and `engine-strict=true` in `.npmrc`.
+
+Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). They live in `tests/`, mirror `src/`, and are
+named `*.spec.js`. Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images
+with webpack `require()` (e.g. `Token.vue`, `Player.vue`) need extra setup before they can be tested. `LiveSession` is
+a named export of `src/store/socket.js` so tests can construct it with a fake store.
 
 ## Architecture
 
