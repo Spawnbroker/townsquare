@@ -25,6 +25,7 @@ npm run lint                      # ESLint + Prettier, auto-fixes
 npm run lint-ci                   # lint without fixing, fails on any warning
 npm test                          # run the tests once (Vitest)
 npm run test:watch                # re-run tests on file changes
+npm run test:coverage             # tests plus a coverage table; HTML report in coverage/index.html
 
 # live session server, local mode (plain ws on port 8081, no certs needed)
 cd server && NODE_ENV=development node index.js
@@ -134,6 +135,11 @@ Follow the existing style; match the surrounding file.
   If `VUE_APP_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
 - The server only accepts connections from origins matching `ALLOWED_ORIGINS` in `server/createServer.js`. A new
   domain must be added there.
+- Coverage PR comments use two workflows: `test.yml` runs `npm run test:coverage` and uploads the JSON reports as an
+  artifact; `coverage.yml` (`workflow_run`, so it runs from `main` and only takes effect once merged) downloads them
+  and comments, which also works for pull requests from forks. `coverage.yml` has write access: never make it check
+  out, install or run pull request code. The coverage action is pinned to a commit SHA; update the SHA and its
+  version comment together.
 - `vue.config.js` `publicPath` must match where the site is served (e.g. `/townsquare/` for a GitHub Pages project site).
 - Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
   TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and

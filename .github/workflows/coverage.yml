@@ -1,0 +1,39 @@
+name: Report Coverage
+
+# Posts the coverage report of a "Test" run (test.yml) as a pull request comment, including for pull requests from
+# forks, whose "Test" runs only get a read-only token.
+#
+# Security: this workflow can write to pull requests. It only reads the uploaded report files. Never check out, install
+# or run the pull request's code here.
+#
+# GitHub only runs workflow_run workflows from the default branch, so changes to this file take effect once merged to
+# main.
+on:
+  workflow_run:
+    workflows: ["Test"]
+    types: [completed]
+
+permissions:
+  actions: read # download the artifact from the "Test" run
+  contents: read
+  pull-requests: write # post the comment
+
+jobs:
+  report:
+    name: Report coverage
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      # checks out the default branch (trusted code) for vitest.config.js, not the pull request
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Post coverage report
+        # pinned to a commit because this job has write access; v2.13.2
+        uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0
