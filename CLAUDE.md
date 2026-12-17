@@ -28,7 +28,10 @@ npm run test:watch                # re-run tests on file changes
 cd server && NODE_ENV=development node index.js
 ```
 
-To use the local server, switch `this._wss` in `src/store/socket.js` to `ws://localhost:8081/` (do not commit that change).
+The live session server URL comes from `VUE_APP_WSS_URL`: `.env.development` (used by `npm run serve`) points to the
+local server at `ws://localhost:8081/`, `.env.production` (used by `npm run build`) to the production server. Personal
+overrides go in `.env.development.local`, which git ignores. `VUE_APP_*` values are built into the public site, so
+never put secrets in them.
 
 Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
@@ -108,7 +111,8 @@ Follow the existing style; match the surrounding file.
 
 ## Gotchas
 
-- The WebSocket URL is hard-coded in `src/store/socket.js`.
+- The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
+  If `VUE_APP_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
 - The server only accepts connections from origins matching the `verifyClient` regex in `server/index.js`. A new
   domain must be added there.
 - `vue.config.js` `publicPath` must match where the site is served (e.g. `/townsquare/` for a GitHub Pages project site).

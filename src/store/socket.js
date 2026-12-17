@@ -1,7 +1,18 @@
+/**
+ * Read the live session server URL from the build environment.
+ * Vue CLI fills process.env from the .env files at build time (.env.development, .env.production).
+ * @param env environment variables
+ * @returns the URL with a trailing slash, or "" when it is not configured
+ */
+export const getServerUrl = (env = process.env) => {
+  const url = (env.VUE_APP_WSS_URL || "").trim();
+  if (!url) return "";
+  return url.endsWith("/") ? url : url + "/";
+};
+
 export class LiveSession {
   constructor(store) {
-    this._wss = "wss://live.clocktower.online:8080/";
-    // this._wss = "ws://localhost:8081/"; // uncomment if using local server with NODE_ENV=development
+    this._wss = getServerUrl();
     this._socket = null;
     this._isSpectator = true;
     this._gamestate = [];
@@ -24,6 +35,11 @@ export class LiveSession {
    */
   _open(channel) {
     this.disconnect();
+    if (!this._wss) {
+      console.error("Live sessions are not configured: set VUE_APP_WSS_URL");
+      this._store.commit("session/setSessionId", "");
+      return;
+    }
     this._socket = new WebSocket(
       this._wss +
         channel +
