@@ -152,8 +152,18 @@ $ npm run test:watch
 ### Writing tests
 
 Tests use [Vitest](https://vitest.dev/) with [Vue Test Utils](https://v1.test-utils.vuejs.org/) (the Vue 2 version) and
-jsdom. They live in `tests/`, mirror the `src/` folder structure and are named `*.spec.js`, for example
-`tests/unit/store/session.spec.js`. Import `describe`, `it`, `expect` and `vi` from `vitest`.
+jsdom. Import `describe`, `it`, `expect` and `vi` from `vitest`.
+
+Each test file mirrors the file it tests: same name plus `.spec.js`, at the same relative path. `tests/unit/` mirrors
+`src/` and `tests/server/` mirrors `server/`:
+
+| Source file | Test file |
+|---|---|
+| `src/store/modules/session.js` | `tests/unit/store/modules/session.spec.js` |
+| `src/components/modals/Modal.vue` | `tests/unit/components/modals/Modal.spec.js` |
+| `server/createServer.js` | `tests/server/createServer.spec.js` |
+
+If a spec file already exists for the file you're changing, add your tests to it.
 
 - **Store modules:** create a real Vuex store with the module and commit mutations (see `session.spec.js`).
 - **Live session:** `LiveSession` is exported from `src/store/socket.js`. Construct it with a fake store and call its
