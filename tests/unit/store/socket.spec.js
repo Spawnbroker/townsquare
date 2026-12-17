@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LiveSession } from "../../../src/store/socket";
+import { getServerUrl, LiveSession } from "../../../src/store/socket";
 
 // A minimal stand-in for the Vuex store: enough state for LiveSession, and a spy for commits.
 const createFakeStore = () => ({
@@ -12,6 +12,55 @@ const createFakeStore = () => ({
 
 const message = (command, params) => ({
   data: JSON.stringify([command, params]),
+});
+
+// Records the URL of every socket LiveSession opens, without connecting anywhere.
+let openedUrls = [];
+class FakeWebSocket {
+  constructor(url) {
+    this.url = url;
+    openedUrls.push(url);
+  }
+
+  addEventListener() {}
+
+  close() {}
+}
+
+describe("getServerUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("returns the configured URL", () => {
+    expect(getServerUrl({ VUE_APP_WSS_URL: "wss://example.test/" })).toBe(
+      "wss://example.test/",
+    );
+  });
+
+  it("adds a missing trailing slash", () => {
+    expect(getServerUrl({ VUE_APP_WSS_URL: "wss://example.test:8080" })).toBe(
+      "wss://example.test:8080/",
+    );
+  });
+
+  it("trims whitespace", () => {
+    expect(getServerUrl({ VUE_APP_WSS_URL: "  ws://localhost:8081/ " })).toBe(
+      "ws://localhost:8081/",
+    );
+  });
+
+  it.each([[{}], [{ VUE_APP_WSS_URL: "" }], [{ VUE_APP_WSS_URL: "   " }]])(
+    "returns an empty string when no URL is configured (%o)",
+    (env) => {
+      expect(getServerUrl(env)).toBe("");
+    },
+  );
+
+  it("reads process.env by default", () => {
+    vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test");
+    expect(getServerUrl()).toBe("ws://example.test/");
+  });
 });
 
 describe("LiveSession", () => {
@@ -72,6 +121,43 @@ describe("LiveSession", () => {
       session._handleBye("player2");
       expect(session._players).not.toHaveProperty("player2");
       expect(store.commit).toHaveBeenCalledWith("session/setPlayerCount", 1);
+    });
+  });
+
+  describe("connecting", () => {
+    beforeEach(() => {
+      openedUrls = [];
+      vi.stubGlobal("WebSocket", FakeWebSocket);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    });
+
+    it("opens the host connection on the configured server", () => {
+      vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
+      session = new LiveSession(store);
+      session.connect("abc");
+      expect(openedUrls).toEqual(["ws://example.test/abc/host"]);
+    });
+
+    it("opens a player connection with the player's id", () => {
+      vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
+      store.state.session.isSpectator = true;
+      session = new LiveSession(store);
+      session.connect("abc");
+      expect(openedUrls).toEqual(["ws://example.test/abc/player1"]);
+    });
+
+    it("does not connect when no server URL is configured", () => {
+      vi.stubEnv("VUE_APP_WSS_URL", "");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      session = new LiveSession(store);
+      session.connect("abc");
+      expect(openedUrls).toHaveLength(0);
+      expect(console.error).toHaveBeenCalled();
+      expect(store.commit).toHaveBeenCalledWith("session/setSessionId", "");
     });
   });
 

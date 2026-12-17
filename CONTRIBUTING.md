@@ -96,6 +96,23 @@ $ npm install
 
 The development server can be started with `npm run serve`.
 
+### Testing live sessions locally
+
+Live sessions need the session server from `server/`. `npm run serve` connects to a local one at
+`ws://localhost:8081/`, so start it in a second terminal:
+
+``` bash
+$ cd server
+$ NODE_ENV=development node index.js
+```
+
+Then host a session in one browser window and join it from another (a private window works).
+
+The server URL comes from the `VUE_APP_WSS_URL` environment variable: `.env.development` sets it for `npm run serve`,
+`.env.production` for `npm run build`. To use a different server just for yourself, put the variable in
+`.env.development.local`, which git ignores. Don't put secrets in these files: `VUE_APP_*` values are built into the
+public site.
+
 ### Deploying to GitHub pages or with a non-root path
 
 Production builds are configured to be served from `/townsquare/`, which matches a GitHub Pages

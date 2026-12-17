@@ -17,9 +17,9 @@ cd server/
 NODE_ENV=development node index.js
 ```
 
-This will open the backend server on `localhost:8081` and you
-need to adjust your `/src/store/socket.js` file to connect to
-the localhost backend.
+This will open the backend server on `localhost:8081`. The frontend's
+development server (`npm run serve`) already connects to it: the URL is
+set by `VUE_APP_WSS_URL` in `.env.development` in the project root.
 
 ### Live setup
 
