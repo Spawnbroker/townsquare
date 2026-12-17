@@ -157,6 +157,10 @@ functions the tests run, and writes a browsable report to `coverage/index.html` 
 highlighted). Files without tests show 0%. `server/index.js` also shows 0% even though it is tested: its tests run it
 as a separate process, which coverage doesn't measure.
 
+On every pull request, a bot comment shows the coverage summary and the coverage of the files the pull request
+changes, including for pull requests from forks. It appears a minute or two after the tests finish and is updated on
+every push.
+
 ### Writing tests
 
 Tests use [Vitest](https://vitest.dev/) with [Vue Test Utils](https://v1.test-utils.vuejs.org/) (the Vue 2 version) and

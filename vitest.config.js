@@ -21,7 +21,10 @@ export default defineConfig({
       // pm2 process settings, not code
       exclude: ["server/ecosystem.config.js"],
       // skipFull: false keeps fully covered files in the terminal table
-      reporter: [["text", { skipFull: false }], "html"],
+      // json-summary and json feed the pull request comment (.github/workflows/coverage.yml)
+      reporter: [["text", { skipFull: false }], "html", "json-summary", "json"],
+      // still write the report when a test fails, so the comment shows up
+      reportOnFailure: true,
     },
   },
 });
