@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
-import Modal from "../../../src/components/modals/Modal.vue";
+import Modal from "../../../../src/components/modals/Modal.vue";
 
 // Stands in for <font-awesome-icon> and passes its clicks on, like the real component does.
 const IconStub = {

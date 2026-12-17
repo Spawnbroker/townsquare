@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import Vue from "vue";
 import Vuex from "vuex";
-import session from "../../../src/store/modules/session";
+import session from "../../../../src/store/modules/session";
 
 Vue.use(Vuex);
 
