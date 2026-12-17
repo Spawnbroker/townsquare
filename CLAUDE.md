@@ -10,8 +10,10 @@ attribution in the README intact.
 
 Two parts:
 - **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vue CLI 5 (webpack). No router, no backend API.
-- **Live session server** (`server/index.js`): a Node WebSocket relay. It forwards messages between a storyteller
+- **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
+  `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`), and
+  `server/index.js` starts it. Tests are in `tests/server/`; `index.spec.js` runs `index.js` as a child process.
 
 ## Commands
 
@@ -26,6 +28,9 @@ npm run test:watch                # re-run tests on file changes
 
 # live session server, local mode (plain ws on port 8081, no certs needed)
 cd server && NODE_ENV=development node index.js
+
+# live session server behind a TLS-terminating proxy (hosting platforms such as Replit)
+cd server && PORT=8080 node index.js
 ```
 
 The live session server URL comes from `VUE_APP_WSS_URL`: `.env.development` (used by `npm run serve`) points to the
@@ -36,8 +41,8 @@ never put secrets in them.
 Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
 
-Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). They live in `tests/`, mirror `src/`, and are
-named `*.spec.js`. Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images
+Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). Where test files go is a rule (see Rules
+below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images
 with webpack `require()` (e.g. `Token.vue`, `Player.vue`) need extra setup before they can be tested. `LiveSession` is
 a named export of `src/store/socket.js` so tests can construct it with a fake store.
 
@@ -94,6 +99,20 @@ Follow the existing style; match the surrounding file.
 - **Work is not done until it passes linting and has tests.** `npm run lint-ci` must pass, and every change must come
   with tests that cover it, with all tests passing. Don't report work as finished otherwise; say what is still failing
   or missing.
+- **Every code change gets tests, including in files that have none yet.** Whenever you change code in `src/` or
+  `server/` (a new feature, a bug fix, a refactor, an entry point, an error message, a one-line tweak), write tests
+  that cover the changed behaviour in the same piece of work. If the file has no spec yet, create one (path per the
+  next rule). If the code is hard to test as written, as with a module that starts a server when loaded, make it
+  testable (extract the logic into a function or module, or run it as a child process) instead of skipping tests. A
+  manual check (running the server, curl, the browser) is extra evidence, not a substitute. Before reporting work as
+  done, go through every code file you changed and name the tests that cover it; if one has none, you're not done.
+- **Test files mirror the file they test.** One spec file per source file, with the same name plus `.spec.js`, at the
+  same relative path: `src/<path>/<name>.js|.vue` → `tests/unit/<path>/<name>.spec.js`, and
+  `server/<path>/<name>.js` → `tests/server/<path>/<name>.spec.js`. For example, `src/store/modules/session.js` →
+  `tests/unit/store/modules/session.spec.js`, `src/components/modals/Modal.vue` →
+  `tests/unit/components/modals/Modal.spec.js`, `server/createServer.js` → `tests/server/createServer.spec.js`. Name
+  the top-level `describe` after the file or its export, not after a concept ("relay", "voting"). Before creating a
+  test file, work out the path from the source file's path, and add to the existing spec if there is one.
 
 ## Workflow
 
@@ -113,10 +132,13 @@ Follow the existing style; match the surrounding file.
 
 - The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
   If `VUE_APP_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
-- The server only accepts connections from origins matching the `verifyClient` regex in `server/index.js`. A new
+- The server only accepts connections from origins matching `ALLOWED_ORIGINS` in `server/createServer.js`. A new
   domain must be added there.
 - `vue.config.js` `publicPath` must match where the site is served (e.g. `/townsquare/` for a GitHub Pages project site).
-- In production the server needs `cert.pem` and `key.pem` in `server/` and listens on 8080; any plain HTTP request
-  to it returns Prometheus metrics.
+- Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
+  TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and
+  `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`; any other plain HTTP request
+  returns Prometheus metrics. Hosting needs a single always-on instance (e.g. Replit Reserved VM, not Autoscale),
+  because sessions live in memory.
 - Character art in `src/assets/icons/` and `src/assets/editions/` belongs to The Pandemonium Institute, not this
   project; the GPL does not cover it.
