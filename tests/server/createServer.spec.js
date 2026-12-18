@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // the server is CommonJS, so load it (and the ws client) through Node's require
 const require = createRequire(import.meta.url);
-const { createServer } = require("../../server/createServer");
+const { createServer, isAllowedOrigin } = require("../../server/createServer");
 const WebSocket = require("ws");
 
 const ALLOWED_ORIGIN = "http://localhost";
@@ -109,5 +109,45 @@ describe("createServer", () => {
     const ws = open("/game1/player1", "https://evil.example");
     const error = await new Promise((resolve) => ws.once("error", resolve));
     expect(error.message).toContain("401");
+  });
+
+  it("accepts connections from letsrerack.com", async () => {
+    const ws = open("/game1/player1", "https://letsrerack.com");
+    await new Promise((resolve, reject) => {
+      ws.once("open", resolve);
+      ws.once("error", reject);
+    });
+  });
+});
+
+describe("isAllowedOrigin", () => {
+  it.each([
+    "https://letsrerack.com",
+    "https://www.letsrerack.com",
+    "http://localhost",
+    "http://localhost:8080",
+    "https://spawnbroker.github.io",
+  ])("accepts %s", (origin) => {
+    expect(isAllowedOrigin(origin)).toBe(true);
+  });
+
+  it.each([
+    // lookalikes
+    "https://letsrerack.com.evil.net",
+    "https://notletsrerack.com",
+    "http://localhost.example.com",
+    "https://spawnbroker.github.io.evil.net",
+    // letsrerack.com only over HTTPS, without a port or other subdomains
+    "http://letsrerack.com",
+    "https://letsrerack.com:8443",
+    "https://live.letsrerack.com",
+    // a port must be digits only
+    "http://localhost:8080.evil.net",
+    "https://evil.example",
+    "null",
+    "",
+    undefined,
+  ])("rejects %s", (origin) => {
+    expect(isAllowedOrigin(origin)).toBe(false);
   });
 });

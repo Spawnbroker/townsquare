@@ -85,6 +85,10 @@ Follow the existing style; match the surrounding file.
   `this.$store.commit("module/mutation", payload)`. Most changes are direct mutations; actions are rare (e.g. `players/randomize`, `players/clearRoles`).
 - Simple setters use the `set(key)` / `toggle(key)` helper pattern in the store modules.
 - JSDoc comments (`@param`) on store and socket functions.
+- Keep other comments rare. Write one only to explain *why* code is the way it is, when that would otherwise be
+  confusing (a workaround, a constraint, a non-obvious decision). Don't write comments that say *what* the code does
+  or what a change did: that is code that doesn't compile, and it goes out of date quickly. Make the code itself
+  clear instead.
 - Styles: `<style scoped lang="scss">` in each component; shared variables in `src/vars.scss`, breakpoints in
   `src/media.scss`.
 - Do not commit `dist/` or `*.pem` files.
