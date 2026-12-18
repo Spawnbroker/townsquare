@@ -139,6 +139,15 @@ Follow the existing style; match the surrounding file.
   `server/README.md`), which redeploys when a commit on `main` changes `server/`, `package.json`, `package-lock.json`,
   `.nvmrc` or `render.yaml`. A redeploy briefly disconnects running games.
 
+## Writing issues
+
+When drafting tickets for the user to file, keep them brief and to the point:
+- Say what needs to happen and why, at the level of the goal ("upgrade all libraries to Vue 3"), not a plan of the
+  work. Don't list individual files, functions, libraries or versions; the details get worked out when the work is
+  done.
+- A short summary and a few acceptance criteria are enough. Leave out step-by-step proposals and long checklists.
+- Put each body in a fenced code block so the raw markdown can be copied into GitHub.
+
 ## Gotchas
 
 - The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
