@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.1](https://github.com/Spawnbroker/townsquare/compare/v2.19.0...v2.19.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* Channels now get cleaned up properly ([#42](https://github.com/Spawnbroker/townsquare/issues/42)) ([169c721](https://github.com/Spawnbroker/townsquare/commit/169c72139dc9926fe0d2bee5da55ea66b46738f8))
+
 ## [2.19.0](https://github.com/Spawnbroker/townsquare/compare/v2.18.0...v2.19.0) (2026-12-18)
 
 
