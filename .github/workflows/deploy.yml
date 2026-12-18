@@ -1,8 +1,9 @@
-name: Deploy to GitHub Pages
+name: Deploy site
 
 # Not triggered by pushes. It runs:
 # - from release-please.yml, when merging a release PR creates a release
 # - by hand, from the Actions tab ("Run workflow"), to redeploy
+# Render builds and serves the site; this only tells it which commit to deploy.
 on:
   workflow_call:
     inputs:
@@ -10,14 +11,17 @@ on:
         description: "Git ref (tag, branch or SHA) to build and deploy"
         required: true
         type: string
+    secrets:
+      RENDER_DEPLOY_HOOK_URL:
+        required: true
   workflow_dispatch:
 
 jobs:
-  build-and-deploy:
-    concurrency: deploy-pages
+  deploy:
+    concurrency: deploy-site
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v2
@@ -25,17 +29,13 @@ jobs:
           # workflow_call passes the release tag; a manual run uses the branch picked in the UI
           ref: ${{ inputs.ref || github.ref }}
 
-      - uses: actions/setup-node@v2
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install and Build 🔧
-        run: |
-          npm ci
-          npm run build
-
+      # Without a ref, the hook deploys whatever is newest on main, not the release.
       - name: Deploy 🚀
-        uses: JamesIves/github-pages-deploy-action@v4.2.5
-        with:
-          branch: gh-pages
-          folder: dist
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK_URL secret is not set"
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK_URL&ref=$(git rev-parse HEAD)"

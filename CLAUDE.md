@@ -131,12 +131,13 @@ Follow the existing style; match the surrounding file.
   major. It keeps a release PR open; merging that PR tags the version and publishes a GitHub Release. Config lives in
   `release-please-config.json` and `.release-please-manifest.json`; don't bump `version` in `package.json` manually.
 - Run `npm run build` before opening a PR to make sure it compiles.
-- **Releases deploy the site, not merges**: `.github/workflows/deploy.yml` builds and publishes `dist/` to the
-  `gh-pages` branch when release-please creates a release (merging its release PR), or when run by hand from the
-  Actions tab. Merging to `main` alone does not change the live site.
-- **The live session server deploys from `main`**: it runs on Render (`render.yaml`; details in `server/README.md`),
-  which redeploys when a commit on `main` changes `server/`, `package.json`, `package-lock.json`, `.nvmrc` or
-  `render.yaml`. A redeploy briefly disconnects running games.
+- **Releases deploy the site, not merges**: the site (https://letsrerack.com/) is a Render static site
+  (`townsquare-site` in `render.yaml`) with auto-deploy off. `.github/workflows/deploy.yml` calls its deploy hook
+  (secret `RENDER_DEPLOY_HOOK_URL`) with the release commit when release-please creates a release (merging its release
+  PR), or when run by hand from the Actions tab. Merging to `main` alone does not change the live site.
+- **The live session server deploys from `main`**: it runs on Render at `live.letsrerack.com` (`render.yaml`; details in
+  `server/README.md`), which redeploys when a commit on `main` changes `server/`, `package.json`, `package-lock.json`,
+  `.nvmrc` or `render.yaml`. A redeploy briefly disconnects running games.
 
 ## Gotchas
 
@@ -149,7 +150,7 @@ Follow the existing style; match the surrounding file.
   and comments, which also works for pull requests from forks. `coverage.yml` has write access: never make it check
   out, install or run pull request code. The coverage action is pinned to a commit SHA; update the SHA and its
   version comment together.
-- `vue.config.js` `publicPath` must match where the site is served (e.g. `/townsquare/` for a GitHub Pages project site).
+- `vue.config.js` `publicPath` must match where the site is served: `/` for letsrerack.com.
 - Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
   TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and
   `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`; any other plain HTTP request

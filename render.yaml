@@ -1,5 +1,4 @@
-# Render Blueprint for the live session server (server/). See server/README.md.
-# Render reads this file when the service is created with New → Blueprint, and syncs changes to it afterwards.
+# Render reads this file when the services are created with New → Blueprint, and syncs changes to it afterwards.
 services:
   - type: web
     name: townsquare-live
@@ -13,8 +12,10 @@ services:
     # Render sets PORT, which sends plain HTTP behind a TLS proxy. Don't set NODE_ENV.
     startCommand: cd server && node index.js
     healthCheckPath: /healthz
+    domains:
+      - live.letsrerack.com
     # A redeploy restarts the server and briefly disconnects running games, so only redeploy when the server changes.
-    autoDeploy: true
+    autoDeployTrigger: commit
     buildFilter:
       paths:
         - server/**
@@ -22,6 +23,22 @@ services:
         - package-lock.json
         - .nvmrc
         - render.yaml
+    envVars:
+      # Keep in step with .nvmrc. package.json requires >=24.15.0, so npm ci fails on anything older.
+      - key: NODE_VERSION
+        value: "24"
+
+  - type: web
+    name: townsquare-site
+    runtime: static
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    # Render adds www.letsrerack.com and redirects it here.
+    domains:
+      - letsrerack.com
+    # The site deploys only on releases: deploy.yml calls this service's deploy hook with the release commit.
+    autoDeployTrigger: "off"
     envVars:
       # Keep in step with .nvmrc. package.json requires >=24.15.0, so npm ci fails on anything older.
       - key: NODE_VERSION
