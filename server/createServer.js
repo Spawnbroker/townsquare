@@ -7,7 +7,16 @@ const PING_INTERVAL = 30000; // 30 seconds
 
 // only pages served from these origins may connect
 const ALLOWED_ORIGINS =
-  /^https?:\/\/([^.]+\.github\.io|localhost|clocktower\.online|eddbra1nprivatetownsquare\.xyz)/i;
+  /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/([^.]+\.github\.io|localhost)(:\d+)?)$/i;
+
+/**
+ * Whether a page served from this origin may connect to the relay.
+ * @param origin the Origin header the browser sent, e.g. "https://letsrerack.com"
+ * @returns {boolean}
+ */
+function isAllowedOrigin(origin) {
+  return !!origin && ALLOWED_ORIGINS.test(origin);
+}
 
 function noop() {}
 
@@ -36,8 +45,7 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
   const server = tls ? https.createServer(tls) : http.createServer();
   const wss = new WebSocket.Server({
     server,
-    verifyClient: (info) =>
-      !!info.origin && !!info.origin.match(ALLOWED_ORIGINS),
+    verifyClient: (info) => isAllowedOrigin(info.origin),
   });
 
   // map of channels currently in use
@@ -283,4 +291,4 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
   return { server, wss, register, close };
 }
 
-module.exports = { createServer };
+module.exports = { createServer, isAllowedOrigin };
