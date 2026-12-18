@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.19.0](https://github.com/Spawnbroker/townsquare/compare/v2.18.0...v2.19.0) (2026-12-18)
+
+
+### Features
+
+* disallow *.github.io origins ([#31](https://github.com/Spawnbroker/townsquare/issues/31)) ([6c85448](https://github.com/Spawnbroker/townsquare/commit/6c85448e25008069c1d01dcc82cecc9b94454473))
+* metrics and grafana dashboard for live server ([#41](https://github.com/Spawnbroker/townsquare/issues/41)) ([7a7a2b7](https://github.com/Spawnbroker/townsquare/commit/7a7a2b78d9794b9693667e26997b6d9826882925))
+
+
+### Bug Fixes
+
+* stop publishing channel_names and protect metrics endpoint with token ([#40](https://github.com/Spawnbroker/townsquare/issues/40)) ([2dd8c37](https://github.com/Spawnbroker/townsquare/commit/2dd8c372519d50040e0978397d89eba4136206df))
+
 ## [2.18.0](https://github.com/Spawnbroker/townsquare/compare/v2.17.0...v2.18.0) (2026-12-18)
 
 
