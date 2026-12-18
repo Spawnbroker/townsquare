@@ -117,10 +117,10 @@ Remember to renew the certificates before they expire.
 ### Allowing access from different domains
 
 The backend server only accepts connections coming from pages hosted on
-`https://letsrerack.com`, `https://www.letsrerack.com`, `*.github.io` or `localhost` (any port). If you want to use your own domain for the page, add it to
-the `ALLOWED_ORIGINS` pattern at the top of `createServer.js`:
+`https://letsrerack.com`, `https://www.letsrerack.com` or `localhost` (any port). If you want to use your own domain
+for the page, add it to the `ALLOWED_ORIGINS` pattern at the top of `createServer.js`:
 
 ```js
 const ALLOWED_ORIGINS =
-  /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/([^.]+\.github\.io|localhost)(:\d+)?)$/i;
+  /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/localhost(:\d+)?)$/i;
 ```
