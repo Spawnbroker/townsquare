@@ -30,7 +30,7 @@ npm run test:coverage             # tests plus a coverage table; HTML report in 
 # live session server, local mode (plain ws on port 8081, no certs needed)
 cd server && NODE_ENV=development node index.js
 
-# live session server behind a TLS-terminating proxy (hosting platforms such as Replit)
+# live session server behind a TLS proxy (we host on Render.com)
 cd server && PORT=8080 node index.js
 ```
 
@@ -127,7 +127,12 @@ Follow the existing style; match the surrounding file.
   major. It keeps a release PR open; merging that PR tags the version and publishes a GitHub Release. Config lives in
   `release-please-config.json` and `.release-please-manifest.json`; don't bump `version` in `package.json` manually.
 - Run `npm run build` before opening a PR to make sure it compiles.
-- **Merging to `main` deploys**: `.github/workflows/deploy.yml` builds and publishes `dist/` to the `gh-pages` branch.
+- **Releases deploy the site, not merges**: `.github/workflows/deploy.yml` builds and publishes `dist/` to the
+  `gh-pages` branch when release-please creates a release (merging its release PR), or when run by hand from the
+  Actions tab. Merging to `main` alone does not change the live site.
+- **The live session server deploys from `main`**: it runs on Render (`render.yaml`; details in `server/README.md`),
+  which redeploys when a commit on `main` changes `server/`, `package.json`, `package-lock.json`, `.nvmrc` or
+  `render.yaml`. A redeploy briefly disconnects running games.
 
 ## Gotchas
 
@@ -144,7 +149,7 @@ Follow the existing style; match the surrounding file.
 - Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
   TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and
   `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`; any other plain HTTP request
-  returns Prometheus metrics. Hosting needs a single always-on instance (e.g. Replit Reserved VM, not Autoscale),
-  because sessions live in memory.
+  returns Prometheus metrics. Hosting needs a single always-on instance (e.g. Render Starter, not the free instance
+  type, which sleeps), because sessions live in memory.
 - Character art in `src/assets/icons/` and `src/assets/editions/` belongs to The Pandemonium Institute, not this
   project; the GPL does not cover it.

@@ -10,6 +10,25 @@ You need Node.js 24.15 or later (see `.nvmrc` in the project root).
 - `config.js` decides the mode, port and TLS settings (`getConfig`).
 - `createServer.js` contains the relay itself. Tests in `tests/server/` start it on a random port.
 
+### Our deployment
+
+The public site (https://spawnbroker.github.io/townsquare/) uses the server at `wss://townsquare-live.onrender.com/`,
+set in `VUE_APP_WSS_URL` in `.env.production` in the project root.
+
+- **Where:** a [Render](https://render.com) web service named `townsquare-live`, on the Starter instance type (always
+  on, one instance) in the Virginia (US East) region. Its settings are in `render.yaml` in the project root.
+- **Access:** the service belongs to Spawnbroker's Render account. Ask him for dashboard access (logs, restarts,
+  settings).
+- **Redeploying:** Render redeploys by itself when a commit on `main` changes `server/`, `package.json`,
+  `package-lock.json`, `.nvmrc` or `render.yaml`. Other changes, such as frontend-only ones, don't restart it. To
+  redeploy by hand, use **Manual Deploy → Deploy latest commit** on the service's page in the Render dashboard.
+- **Checking it:** https://townsquare-live.onrender.com/healthz answers `ok`. The service's **Logs** tab should show
+  `server starting (plain HTTP behind a TLS proxy) on port 10000` after each deploy.
+- A redeploy or restart briefly disconnects running games. Clients reconnect automatically, and the storyteller's
+  browser still has the game state.
+- If the server's URL changes, update `.env.production`. The site only picks it up when it is next deployed: when a
+  release-please release PR is merged, or when someone runs the **Deploy to GitHub Pages** workflow by hand.
+
 ### Modes
 
 | Mode | Start with | Port | TLS |
@@ -53,17 +72,19 @@ Set `PORT` to the port the platform forwards to (many platforms set it for you),
 `NODE_ENV=development`. Players then connect to `wss://<your-app-domain>/`: put that URL in `VUE_APP_WSS_URL` in
 `.env.production` in the project root.
 
-#### Replit
+On any platform:
 
-- Use a **Reserved VM** deployment, **not Autoscale**. The server keeps every session in memory, so it must run as
-  exactly one always-on instance. With Autoscale, a host and their players can end up on different instances, and
-  scaling down ends running games.
-- Run command: `cd server && node index.js`, with `PORT` set in the deployment's environment to the port that
-  `.replit` exposes (`localPort` in its `[[ports]]` section).
-- The runtime needs Node.js 24.15 or later: `npm install` refuses older versions (`engine-strict` in `.npmrc`).
-- Use `/healthz` if the deployment asks for a health check path.
-- A redeploy restarts the server and briefly disconnects running games. Clients reconnect automatically, and the
-  storyteller's browser still has the game state.
+- Run **exactly one always-on instance**. The server keeps every session in memory: with several instances, a host
+  and their players can end up on different ones, and an instance that sleeps or scales down ends running games. Avoid
+  free tiers that sleep when idle and autoscaling.
+- Build command: `npm ci --omit=dev`, from the project root. Start command: `cd server && node index.js`.
+- The runtime needs Node.js 24.15 or later.
+- Use `/healthz` if the platform asks for a health check path.
+
+#### Render
+
+`render.yaml` in the project root is a Render Blueprint with all of the above. To create your own service from it, use
+**New → Blueprint** in the Render dashboard and pick your fork. Render sets `PORT` itself (10000).
 
 ### Self-hosted VM with HTTPS
 

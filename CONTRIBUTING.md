@@ -17,8 +17,8 @@ Before submitting your contribution, please make sure to take a moment and read 
 
 ## Pull Request Guidelines
 
-- The `main` branch is what is currently deployed to the website. All development should be done in dedicated branches
-  off `main`, with Pull Requests opened against `main`.
+- The `main` branch holds the latest changes; the website is deployed from it with each release. All development should
+  be done in dedicated branches off `main`, with Pull Requests opened against `main`.
 
 - Work in the `src` folder and **DO NOT** checkin `dist` in the commits.
 
