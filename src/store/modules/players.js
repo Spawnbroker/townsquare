@@ -138,6 +138,11 @@ const mutations = {
   },
   setBluff(state, { index, role } = {}) {
     if (index !== undefined) {
+      // Splice clamps an out-of-range start to the end of the array.
+      // Fill skipped slots with the same placeholder used when restoring a game.
+      while (state.bluffs.length < index) {
+        state.bluffs.push({});
+      }
       state.bluffs.splice(index, 1, role);
     } else {
       state.bluffs = [];
