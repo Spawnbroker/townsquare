@@ -212,6 +212,104 @@ describe("createServer", () => {
     expect(String(reason)).toContain("already has a host");
   });
 
+  describe("channels", () => {
+    /**
+     * The player ids of the sockets the relay has in a channel.
+     * @param channel channel name
+     * @returns {?string[]} null when the channel doesn't exist
+     */
+    const playersIn = (channel) =>
+      Object.hasOwn(relay.channels, channel)
+        ? relay.channels[channel].map((ws) => ws.playerId)
+        : null;
+
+    it("removes a player who disconnects", async () => {
+      await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      expect(playersIn("game1")).toEqual(["host", "player1"]);
+      player.close();
+      await vi.waitFor(() => expect(playersIn("game1")).toEqual(["host"]));
+    });
+
+    it("adds a player who reconnects once, and relays to them", async () => {
+      const host = await connect("/game1/host");
+      (await connect("/game1/player1")).close();
+      await vi.waitFor(() => expect(playersIn("game1")).toEqual(["host"]));
+
+      const player = await connect("/game1/player1");
+      expect(playersIn("game1")).toEqual(["host", "player1"]);
+      const received = nextMessage(player);
+      const message = JSON.stringify(["isNight", true]);
+      host.send(message);
+      expect(await received).toBe(message);
+    });
+
+    it("removes a terminated connection", async () => {
+      await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      player.terminate();
+      await vi.waitFor(() => expect(playersIn("game1")).toEqual(["host"]));
+    });
+
+    it("deletes the channel when the last client leaves", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      player.close();
+      host.close();
+      await vi.waitFor(() => expect(playersIn("game1")).toBeNull());
+    });
+
+    it("keeps other channels when one is deleted", async () => {
+      const host1 = await connect("/game1/host");
+      await connect("/game2/host");
+      host1.close();
+      await vi.waitFor(() => expect(playersIn("game1")).toBeNull());
+      expect(playersIn("game2")).toEqual(["host"]);
+    });
+
+    it("lets a new host take over a channel after the host leaves", async () => {
+      const host = await connect("/game1/host");
+      await connect("/game1/player1");
+      host.close();
+      await vi.waitFor(() => expect(playersIn("game1")).toEqual(["player1"]));
+      await connect("/game1/host");
+      expect(playersIn("game1")).toEqual(["player1", "host"]);
+    });
+
+    it.each(["constructor", "__proto__"])(
+      "treats %s as an ordinary channel name",
+      async (name) => {
+        const host = await connect(`/${name}/host`);
+        const player = await connect(`/${name}/player1`);
+        expect(playersIn(name)).toEqual(["host", "player1"]);
+
+        const received = nextMessage(player);
+        const message = JSON.stringify(["isNight", true]);
+        host.send(message);
+        expect(await received).toBe(message);
+
+        player.close();
+        host.close();
+        await vi.waitFor(() => expect(playersIn(name)).toBeNull());
+        const health = await get("/healthz");
+        expect(await health.text()).toBe("ok");
+      },
+    );
+
+    it("rejects a second host on a channel named constructor", async () => {
+      await connect("/constructor/host");
+      const { reason } = await nextClose(open("/constructor/host"));
+      expect(String(reason)).toContain("already has a host");
+    });
+
+    it("never adds a rejected second host", async () => {
+      await connect("/game1/host");
+      const secondHost = open("/game1/host");
+      await nextClose(secondHost);
+      expect(playersIn("game1")).toEqual(["host"]);
+    });
+  });
+
   it("refuses connections from pages on other origins", async () => {
     const ws = open("/game1/player1", "https://evil.example");
     const error = await new Promise((resolve) => ws.once("error", resolve));

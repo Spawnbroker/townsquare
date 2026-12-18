@@ -48,7 +48,7 @@ function heartbeat() {
  * @param tls { cert, key } to serve HTTPS, or null/undefined for plain HTTP (behind a TLS-terminating proxy)
  * @param pingInterval milliseconds between heartbeat pings
  * @param metricsToken shared secret that unlocks GET /metrics; without one, metrics are not served
- * @returns {{server: http.Server, wss: WebSocket.Server, register: client.Registry, close: function}}
+ * @returns {{server: http.Server, wss: WebSocket.Server, register: client.Registry, channels: Object<string, WebSocket[]>, close: function}}
  */
 function createServer({
   tls,
@@ -69,8 +69,8 @@ function createServer({
     verifyClient: (info) => isAllowedOrigin(info.origin),
   });
 
-  // map of channels currently in use
-  const channels = {};
+  // channels currently in use, by name; no prototype, so names like "constructor" are ordinary channels
+  const channels = Object.create(null);
 
   // metrics, registered only in this server's registry
   const registers = [register];
@@ -148,6 +148,13 @@ function createServer({
       channels[ws.channel] = [];
     }
     channels[ws.channel].push(ws);
+    ws.on("close", function leave() {
+      const clients = channels[ws.channel];
+      if (!clients) return;
+      const index = clients.indexOf(ws);
+      if (index !== -1) clients.splice(index, 1);
+      if (!clients.length) delete channels[ws.channel];
+    });
     // start ping pong
     ws.ping(noop);
     ws.on("pong", heartbeat);
@@ -301,7 +308,7 @@ function createServer({
     return new Promise((resolve) => server.close(() => resolve()));
   }
 
-  return { server, wss, register, close };
+  return { server, wss, register, channels, close };
 }
 
 module.exports = { createServer, isAllowedOrigin, hasMetricsToken };
