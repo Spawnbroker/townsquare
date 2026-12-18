@@ -103,8 +103,12 @@ Live sessions need the session server from `server/`. `npm run serve` connects t
 
 ``` bash
 $ cd server
-$ NODE_ENV=development node index.js
+$ NODE_ENV=development npm start
 ```
+
+The server is a separate npm package with its own `package.json` in `server/`. `npm install` in the project root
+installs its dependencies too. To add or update one of them, run `npm install <package>` in `server/`, so it goes in
+`server/package.json`.
 
 Then host a session in one browser window and join it from another (a private window works).
 
