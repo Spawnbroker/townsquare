@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.18.0](https://github.com/Spawnbroker/townsquare/compare/v2.17.0...v2.18.0) (2026-12-18)
+
+
+### Features
+
+* allow new origin at letsrerack.com ([#28](https://github.com/Spawnbroker/townsquare/issues/28)) ([729123a](https://github.com/Spawnbroker/townsquare/commit/729123a4e807ebafa0008352ece86c021f7db543))
+* new domain hosting config changes ([#30](https://github.com/Spawnbroker/townsquare/issues/30)) ([b04a86e](https://github.com/Spawnbroker/townsquare/commit/b04a86e02232a8524b5ef04f741a25fc18c056c9))
+
 ## [2.17.0](https://github.com/Spawnbroker/townsquare/compare/v2.16.3...v2.17.0) (2026-12-18)
 
 
