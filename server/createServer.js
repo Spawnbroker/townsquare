@@ -7,7 +7,7 @@ const PING_INTERVAL = 30000; // 30 seconds
 
 // only pages served from these origins may connect
 const ALLOWED_ORIGINS =
-  /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/([^.]+\.github\.io|localhost)(:\d+)?)$/i;
+  /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/localhost(:\d+)?)$/i;
 
 /**
  * Whether a page served from this origin may connect to the relay.

@@ -126,7 +126,6 @@ describe("isAllowedOrigin", () => {
     "https://www.letsrerack.com",
     "http://localhost",
     "http://localhost:8080",
-    "https://spawnbroker.github.io",
   ])("accepts %s", (origin) => {
     expect(isAllowedOrigin(origin)).toBe(true);
   });
@@ -136,7 +135,9 @@ describe("isAllowedOrigin", () => {
     "https://letsrerack.com.evil.net",
     "https://notletsrerack.com",
     "http://localhost.example.com",
-    "https://spawnbroker.github.io.evil.net",
+    // GitHub Pages sites, including our old one
+    "https://spawnbroker.github.io",
+    "https://evil.github.io",
     // letsrerack.com only over HTTPS, without a port or other subdomains
     "http://letsrerack.com",
     "https://letsrerack.com:8443",
