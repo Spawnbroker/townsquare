@@ -61,6 +61,7 @@ function createServer({
   register.setDefaultLabels({
     app: "clocktower-online",
   });
+  client.collectDefaultMetrics({ register });
 
   const server = tls ? https.createServer(tls) : http.createServer();
   const wss = new WebSocket.Server({

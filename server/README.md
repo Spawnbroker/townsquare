@@ -9,6 +9,7 @@ You need Node.js 24.15 or later (see `.nvmrc` in the project root).
 - `index.js` starts the server in the mode `config.js` picks from the environment.
 - `config.js` decides the mode, port and TLS settings (`getConfig`).
 - `createServer.js` contains the relay itself. Tests in `tests/server/` start it on a random port.
+- `grafana-dashboard.json` is a Grafana dashboard for the server's metrics (see [Monitoring](#monitoring)).
 
 ### Our deployment
 
@@ -24,6 +25,9 @@ issue the certificates: `@` and `www` point to the static site, `live` to `towns
 - **Redeploying:** Render redeploys by itself when a commit on `main` changes `server/`, `package.json`,
   `package-lock.json`, `.nvmrc` or `render.yaml`. Other changes, such as frontend-only ones, don't restart it. To
   redeploy by hand, use **Manual Deploy → Deploy latest commit** on the service's page in the Render dashboard.
+- **Monitoring:** a dashboard and a downtime alert in Spawnbroker's Grafana Cloud account (free tier), set up as in
+  [Monitoring](#monitoring). `METRICS_TOKEN` is set on the service's **Environment** page in Render and in the
+  Grafana Cloud scrape job, and nowhere else.
 - **Checking it:** https://live.letsrerack.com/healthz answers `ok`. The service's **Logs** tab should show
   `server starting (plain HTTP behind a TLS proxy) on port 10000` after each deploy.
 - A redeploy or restart briefly disconnects running games. Clients reconnect automatically, and the storyteller's
@@ -76,6 +80,33 @@ of the repository: set it in your hosting platform's environment settings (on Re
 **Environment** page). To replace it, change it there and in the collector.
 
 Counters start from zero whenever the server restarts.
+
+Besides the relay's own metrics, the server reports Node.js process metrics such as CPU time
+(`process_cpu_seconds_total`), memory (`process_resident_memory_bytes`, `nodejs_heap_size_used_bytes`) and
+event-loop lag (`nodejs_eventloop_lag_p99_seconds`). Every metric has the label `app="clocktower-online"`.
+
+### Monitoring
+
+This is how we watch our server, and how to do the same for yours with [Grafana Cloud](https://grafana.com/)'s free
+tier. Any Prometheus-compatible service works similarly.
+
+1. **Turn on metrics.** Generate a token (`openssl rand -hex 32`) and set it as `METRICS_TOKEN` on the server. On
+   Render, saving an environment variable restarts the service, which briefly disconnects running games.
+2. **Scrape them.** In Grafana Cloud, add the **Metrics Endpoint** integration and create a scrape job for
+   `https://<your-server>/metrics` with **Bearer** authentication and the token. Enter the token alone, without
+   `Bearer` in front. Use **Test connection** before saving. Grafana scrapes every minute.
+3. **Import the dashboard.** In Grafana, go to **Dashboards → New → Import**, upload `server/grafana-dashboard.json`,
+   and pick your Grafana Cloud Prometheus data source. It shows players online, games running, message traffic,
+   terminated connections, CPU, memory and event-loop lag. CPU is the share of one core: compare it with your instance
+   type.
+4. **Alert when the server is down.** In Grafana Cloud's **Synthetic Monitoring** app, add an **HTTP** check for
+   `https://<your-server>/healthz`, then turn on its failed-check alert and choose where alerts
+   go, such as your email. One check per minute from one or two probe locations fits in the free tier.
+
+When the server restarts, the dashboard shows a gap of a minute or so and the counters start again from zero; the
+dashboard's rates and totals handle that. To change the dashboard, edit it in Grafana, export it as JSON
+(**Share → Export**, with **Export for sharing externally** off), and replace `server/grafana-dashboard.json`. The
+dashboard's tests check that every query uses a metric the server reports.
 
 ### Local setup
 

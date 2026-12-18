@@ -143,6 +143,20 @@ describe("createServer", () => {
       expect(await response.text()).toBe("ok");
     });
 
+    it.each([
+      "process_cpu_seconds_total",
+      "process_resident_memory_bytes",
+      "nodejs_heap_size_used_bytes",
+      "nodejs_eventloop_lag_p99_seconds",
+    ])("reports the process metric %s", async (name) => {
+      const response = await get("/metrics", {
+        Authorization: `Bearer ${TOKEN}`,
+      });
+      expect(await response.text()).toMatch(
+        new RegExp(`^${name}\\{app="clocktower-online"\\} \\S+$`, "m"),
+      );
+    });
+
     it("counts players and channels without naming channels", async () => {
       await connect("/secret-game-name/host");
       await connect("/secret-game-name/player1");

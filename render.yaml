@@ -27,6 +27,10 @@ services:
       # Keep in step with .nvmrc. package.json requires >=24.15.0, so npm ci fails on anything older.
       - key: NODE_VERSION
         value: "24"
+      # Turns on /metrics. Render asks for the value when a Blueprint is first created; on an
+      # existing service, set it on the service's Environment page. Never put the value in this file.
+      - key: METRICS_TOKEN
+        sync: false
 
   - type: web
     name: townsquare-site
