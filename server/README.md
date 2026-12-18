@@ -12,22 +12,32 @@ You need Node.js 24.15 or later (see `.nvmrc` in the project root).
 
 ### Our deployment
 
-The public site (https://spawnbroker.github.io/townsquare/) uses the server at `wss://townsquare-live.onrender.com/`,
-set in `VUE_APP_WSS_URL` in `.env.production` in the project root.
+The public site (https://letsrerack.com/) uses the server at `wss://live.letsrerack.com/`, set in `VUE_APP_WSS_URL` in
+`.env.production` in the project root. Both run on [Render](https://render.com), with their settings in `render.yaml`
+in the project root. DNS for `letsrerack.com` is on Cloudflare, with every record set to **DNS only** so Render can
+issue the certificates: `@` and `www` point to the static site, `live` to `townsquare-live.onrender.com`.
 
-- **Where:** a [Render](https://render.com) web service named `townsquare-live`, on the Starter instance type (always
-  on, one instance) in the Virginia (US East) region. Its settings are in `render.yaml` in the project root.
+- **Where:** a Render web service named `townsquare-live`, on the Starter instance type (always on, one instance) in
+  the Virginia (US East) region, with the custom domain `live.letsrerack.com`.
 - **Access:** the service belongs to Spawnbroker's Render account. Ask him for dashboard access (logs, restarts,
   settings).
 - **Redeploying:** Render redeploys by itself when a commit on `main` changes `server/`, `package.json`,
   `package-lock.json`, `.nvmrc` or `render.yaml`. Other changes, such as frontend-only ones, don't restart it. To
   redeploy by hand, use **Manual Deploy → Deploy latest commit** on the service's page in the Render dashboard.
-- **Checking it:** https://townsquare-live.onrender.com/healthz answers `ok`. The service's **Logs** tab should show
+- **Checking it:** https://live.letsrerack.com/healthz answers `ok`. The service's **Logs** tab should show
   `server starting (plain HTTP behind a TLS proxy) on port 10000` after each deploy.
 - A redeploy or restart briefly disconnects running games. Clients reconnect automatically, and the storyteller's
   browser still has the game state.
-- If the server's URL changes, update `.env.production`. The site only picks it up when it is next deployed: when a
-  release-please release PR is merged, or when someone runs the **Deploy to GitHub Pages** workflow by hand.
+- If the server's URL changes, update `.env.production`. The site only picks it up when it is next deployed (see below).
+
+### The site
+
+The site is a free Render static site named `townsquare-site` (custom domain `letsrerack.com`; Render redirects
+`www.letsrerack.com` to it). It has auto-deploy turned off, so merging to `main` doesn't change it. It deploys when
+the **Deploy site** workflow (`.github/workflows/deploy.yml`) calls its deploy hook with the commit to build: when a
+release-please release PR is merged, or when someone runs the workflow by hand from the Actions tab. The hook URL is
+stored in the GitHub Actions secret `RENDER_DEPLOY_HOOK_URL`; it's a secret because anyone with it can trigger
+deploys. To get a new one, use **Settings → Deploy Hook** on the service's page in the Render dashboard.
 
 ### Modes
 

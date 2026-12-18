@@ -33,5 +33,6 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit
     permissions:
-      contents: write
+      contents: read

@@ -113,14 +113,13 @@ The server URL comes from the `VUE_APP_WSS_URL` environment variable: `.env.deve
 `.env.development.local`, which git ignores. Don't put secrets in these files: `VUE_APP_*` values are built into the
 public site.
 
-### Deploying to GitHub pages or with a non-root path
+### Serving the site from a non-root path
 
-Production builds are configured to be served from `/townsquare/`, which matches a GitHub Pages
-project site such as `<user>.github.io/townsquare/`. To serve the site from a different path, or
-from the web root of a custom domain, change `publicPath` in `vue.config.js`:
+Builds are served from the web root (`/`), as on https://letsrerack.com/. To serve your own copy from a sub-path, such
+as a GitHub Pages project site at `<user>.github.io/townsquare/`, change `publicPath` in `vue.config.js`:
 ```js
 module.exports = {
-  publicPath: process.env.NODE_ENV === "production" ? "/" : "/",
+  publicPath: process.env.NODE_ENV === "production" ? "/townsquare/" : "/",
 };
 ```
 
