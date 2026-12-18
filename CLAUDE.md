@@ -162,8 +162,9 @@ When drafting tickets for the user to file, keep them brief and to the point:
 - `vue.config.js` `publicPath` must match where the site is served: `/` for letsrerack.com.
 - Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
   TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and
-  `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`; any other plain HTTP request
-  returns Prometheus metrics. Hosting needs a single always-on instance (e.g. Render Starter, not the free instance
+  `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`. Prometheus metrics are
+  served at `GET /metrics` only when `METRICS_TOKEN` is set, to requests that send it as `Authorization: Bearer
+  <token>`; other plain HTTP requests get 404. Keep session (channel) names out of metrics. Hosting needs a single always-on instance (e.g. Render Starter, not the free instance
   type, which sleeps), because sessions live in memory.
 - Character art in `src/assets/icons/` and `src/assets/editions/` belongs to The Pandemonium Institute, not this
   project; the GPL does not cover it.

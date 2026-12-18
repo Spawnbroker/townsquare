@@ -5,12 +5,23 @@ const fs = require("fs");
  * - PORT set: plain HTTP on that port, for hosts that terminate TLS in front of the app (Replit, Fly.io, ...)
  * - NODE_ENV=development: plain HTTP on 8081, for local development
  * - otherwise: HTTPS on 8080 with cert.pem and key.pem from the working directory
+ * METRICS_TOKEN, if set, turns on GET /metrics for requests that send it as a bearer token.
  * @param env environment variables, usually process.env
  * @param readFile reads a file synchronously (fs.readFileSync; replaceable in tests)
- * @returns {{port: number, tls: ?{cert, key}, mode: string}}
+ * @returns {{port: number, tls: ?{cert, key}, mode: string, metricsToken: ?string}}
  * @throws Error with a readable message when PORT is invalid or the cert files can't be read
  */
 function getConfig(env, readFile = fs.readFileSync) {
+  return { ...getMode(env, readFile), metricsToken: env.METRICS_TOKEN || null };
+}
+
+/**
+ * The port, TLS settings and mode name part of getConfig.
+ * @param env environment variables
+ * @param readFile reads a file synchronously
+ * @returns {{port: number, tls: ?{cert, key}, mode: string}}
+ */
+function getMode(env, readFile) {
   if (env.PORT) {
     const port = Number(env.PORT);
     if (!Number.isInteger(port) || port < 0 || port > 65535) {

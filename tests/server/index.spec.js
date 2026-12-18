@@ -31,6 +31,7 @@ describe("server/index.js", () => {
     const childEnv = { ...process.env, ...env };
     if (!("PORT" in env)) delete childEnv.PORT;
     if (!("NODE_ENV" in env)) delete childEnv.NODE_ENV;
+    if (!("METRICS_TOKEN" in env)) delete childEnv.METRICS_TOKEN;
     const child = spawn(process.execPath, [INDEX], { cwd, env: childEnv });
     children.push(child);
     let stdout = "";
@@ -55,6 +56,27 @@ describe("server/index.js", () => {
     const port = log.match(/on port (\d+)/)[1];
     const response = await fetch(`http://localhost:${port}/healthz`);
     expect(await response.text()).toBe("ok");
+  });
+
+  it("serves metrics only when METRICS_TOKEN is set", async () => {
+    const withToken = run({ PORT: "0", METRICS_TOKEN: "test-metrics-token" });
+    const withoutToken = run({ PORT: "0" });
+    const portOf = async ({ started }) =>
+      (await started).match(/on port (\d+)/)[1];
+    const headers = { Authorization: "Bearer test-metrics-token" };
+
+    const served = await fetch(
+      `http://localhost:${await portOf(withToken)}/metrics`,
+      { headers },
+    );
+    expect(served.status).toBe(200);
+    expect(await served.text()).toContain("players_concurrent");
+
+    const notServed = await fetch(
+      `http://localhost:${await portOf(withoutToken)}/metrics`,
+      { headers },
+    );
+    expect(notServed.status).toBe(404);
   });
 
   it("exits with a clear message when PORT is invalid", async () => {
