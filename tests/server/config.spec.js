@@ -13,6 +13,7 @@ describe("getConfig", () => {
         port: 3000,
         tls: null,
         mode: "plain HTTP behind a TLS proxy",
+        metricsToken: null,
       });
     });
 
@@ -47,6 +48,7 @@ describe("getConfig", () => {
       port: 8081,
       tls: null,
       mode: "development",
+      metricsToken: null,
     });
   });
 
@@ -57,6 +59,7 @@ describe("getConfig", () => {
         port: 8080,
         tls: { cert: "contents of cert.pem", key: "contents of key.pem" },
         mode: "HTTPS",
+        metricsToken: null,
       });
     });
 
@@ -67,6 +70,28 @@ describe("getConfig", () => {
       expect(() => getConfig({}, readFile)).toThrow(
         /HTTPS mode needs cert\.pem and key\.pem.*ENOENT.*Set PORT/,
       );
+    });
+  });
+
+  describe("METRICS_TOKEN", () => {
+    it("passes the token on when set", () => {
+      const config = getConfig({ PORT: "3000", METRICS_TOKEN: "test-token" });
+      expect(config.metricsToken).toBe("test-token");
+    });
+
+    it("is null when empty, so metrics stay off", () => {
+      expect(getConfig({ PORT: "3000", METRICS_TOKEN: "" }).metricsToken).toBe(
+        null,
+      );
+    });
+
+    it("works in every mode", () => {
+      const readFile = () => "contents";
+      const env = { METRICS_TOKEN: "test-token" };
+      expect(getConfig({ ...env, NODE_ENV: "development" }).metricsToken).toBe(
+        "test-token",
+      );
+      expect(getConfig(env, readFile).metricsToken).toBe("test-token");
     });
   });
 });

@@ -4,23 +4,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // the server is CommonJS, so load it (and the ws client) through Node's require
 const require = createRequire(import.meta.url);
-const { createServer, isAllowedOrigin } = require("../../server/createServer");
+const {
+  createServer,
+  isAllowedOrigin,
+  hasMetricsToken,
+} = require("../../server/createServer");
 const WebSocket = require("ws");
 
 const ALLOWED_ORIGIN = "http://localhost";
+const TOKEN = "test-metrics-token";
 
 describe("createServer", () => {
   let relay;
   let baseUrl;
   let clients;
 
+  /**
+   * Start a relay on a free port, replacing the current one.
+   * @param options passed to createServer
+   */
+  const start = async (options = {}) => {
+    if (relay) await relay.close();
+    relay = createServer({ tls: null, ...options });
+    await new Promise((resolve) => relay.server.listen(0, resolve));
+    baseUrl = `ws://localhost:${relay.server.address().port}`;
+  };
+
   beforeEach(async () => {
     // the relay logs every message; keep the test output readable
     vi.spyOn(console, "log").mockImplementation(() => {});
-    relay = createServer({ tls: null });
-    await new Promise((resolve) => relay.server.listen(0, resolve));
-    baseUrl = `ws://localhost:${relay.server.address().port}`;
+    relay = null;
     clients = [];
+    await start();
   });
 
   afterEach(async () => {
@@ -56,12 +71,90 @@ describe("createServer", () => {
       ws.once("close", (code, reason) => resolve({ code, reason })),
     );
 
+  /**
+   * Send a plain HTTP GET to the relay.
+   * @param path e.g. /metrics
+   * @param headers request headers
+   * @returns {Promise<Response>}
+   */
+  const get = (path, headers = {}) =>
+    fetch(`http://localhost:${relay.server.address().port}${path}`, {
+      headers,
+    });
+
   it("answers health checks over plain HTTP", async () => {
-    const response = await fetch(
-      `http://localhost:${relay.server.address().port}/healthz`,
-    );
+    const response = await get("/healthz");
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("ok");
+  });
+
+  describe("without a metrics token", () => {
+    it.each(["/metrics", "/", "/anything"])(
+      "answers %s with 404",
+      async (path) => {
+        const response = await get(path, {
+          Authorization: `Bearer ${TOKEN}`,
+        });
+        expect(response.status).toBe(404);
+        expect(await response.text()).toBe("");
+      },
+    );
+  });
+
+  describe("with a metrics token", () => {
+    beforeEach(() => start({ metricsToken: TOKEN }));
+
+    it("serves metrics at /metrics for the right token", async () => {
+      const response = await get("/metrics", {
+        Authorization: `Bearer ${TOKEN}`,
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("text/plain");
+      expect(await response.text()).toContain("players_concurrent");
+    });
+
+    it("ignores a query string", async () => {
+      const response = await get("/metrics?format=text", {
+        Authorization: `Bearer ${TOKEN}`,
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
+      ["no Authorization header", {}],
+      ["a wrong token", { Authorization: "Bearer wrong-token" }],
+      ["the token without Bearer", { Authorization: TOKEN }],
+      ["the token as basic auth", { Authorization: `Basic ${TOKEN}` }],
+    ])("answers 401 to %s", async (_, headers) => {
+      const response = await get("/metrics", headers);
+      expect(response.status).toBe(401);
+      expect(response.headers.get("www-authenticate")).toBe("Bearer");
+      expect(await response.text()).toBe("");
+    });
+
+    it("answers other paths with 404", async () => {
+      const response = await get("/", { Authorization: `Bearer ${TOKEN}` });
+      expect(response.status).toBe(404);
+    });
+
+    it("still answers health checks without a token", async () => {
+      const response = await get("/healthz");
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("ok");
+    });
+
+    it("counts players and channels without naming channels", async () => {
+      await connect("/secret-game-name/host");
+      await connect("/secret-game-name/player1");
+      const response = await get("/metrics", {
+        Authorization: `Bearer ${TOKEN}`,
+      });
+      const body = await response.text();
+      expect(body).toMatch(/^players_concurrent\{[^}]*\} 2$/m);
+      expect(body).toMatch(/^channels_concurrent\{[^}]*\} 1$/m);
+      expect(body).not.toContain("secret-game-name");
+      expect(body).not.toContain("channel_players");
+    });
   });
 
   it("relays messages from the host to a player", async () => {
@@ -117,6 +210,26 @@ describe("createServer", () => {
       ws.once("open", resolve);
       ws.once("error", reject);
     });
+  });
+});
+
+describe("hasMetricsToken", () => {
+  it("accepts the token as a bearer token", () => {
+    expect(hasMetricsToken(`Bearer ${TOKEN}`, TOKEN)).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    "",
+    "Bearer ",
+    "Bearer wrong-token",
+    `Bearer ${TOKEN}x`,
+    `Bearer ${TOKEN.slice(0, -1)}`,
+    `bearer${TOKEN}`,
+    `Basic ${TOKEN}`,
+    TOKEN,
+  ])("rejects %s", (authorization) => {
+    expect(hasMetricsToken(authorization, TOKEN)).toBe(false);
   });
 });
 

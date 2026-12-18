@@ -9,7 +9,10 @@ try {
   process.exit(1);
 }
 
-const { server, wss } = createServer({ tls: config.tls });
+const { server, wss } = createServer({
+  tls: config.tls,
+  metricsToken: config.metricsToken,
+});
 // fail with one clear line, e.g. when the port is taken (ws re-emits server errors on wss)
 const onStartError = (e) => {
   console.error(

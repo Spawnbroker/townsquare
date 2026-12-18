@@ -48,11 +48,34 @@ deploys. To get a new one, use **Settings → Deploy Hook** on the service's pag
 | HTTPS (self-hosted VM) | `node index.js` with `cert.pem` and `key.pem` in the working directory | 8080 | from the cert files |
 
 If `PORT` is set, it wins over the other two. In every mode the server listens on all network interfaces and
-answers `GET /healthz` with `ok`, for health checks. Any other plain HTTP request returns Prometheus metrics.
+answers `GET /healthz` with `ok`, for health checks. Metrics are off unless `METRICS_TOKEN` is set (see
+[Metrics](#metrics)); other plain HTTP requests get `404`.
 
 > **Only use `PORT` mode behind a proxy that terminates TLS**, such as a hosting platform's load balancer. Never
 > expose it directly to the internet: game traffic, including each player's private messages, would be unencrypted.
 > On a bare VM, use HTTPS mode.
+
+### Metrics
+
+The server can report Prometheus metrics: how many players are connected (`players_concurrent`), how many sessions
+are running (`channels_concurrent`), message counts (`messages_incoming`, `messages_outgoing`) and why connections
+were dropped (`connection_terminated_host`, `connection_terminated_spam`, `connection_terminated_timeout`). They
+contain only totals, never session names.
+
+Metrics are off by default. To turn them on, set the `METRICS_TOKEN` environment variable to a long random secret,
+for example from `openssl rand -hex 32`. The server then serves them at `GET /metrics` to requests that send the
+token as a bearer token, and answers `401` to any other request for `/metrics`:
+
+```shell
+curl -H "Authorization: Bearer <your-token>" https://<your-server>/metrics
+```
+
+There are no user accounts: the token is a shared secret between the server and your metrics collector. Configure
+your collector (Prometheus, Grafana Cloud, ...) to scrape `/metrics` with it as a bearer token. Keep the token out
+of the repository: set it in your hosting platform's environment settings (on Render: the service's
+**Environment** page). To replace it, change it there and in the collector.
+
+Counters start from zero whenever the server restarts.
 
 ### Local setup
 

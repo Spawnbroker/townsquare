@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const http = require("http");
 const https = require("https");
 const WebSocket = require("ws");
@@ -18,6 +19,20 @@ function isAllowedOrigin(origin) {
   return !!origin && ALLOWED_ORIGINS.test(origin);
 }
 
+/**
+ * Whether a request carries the metrics token as "Authorization: Bearer <token>".
+ * @param authorization the request's Authorization header, if any
+ * @param token the configured metrics token
+ * @returns {boolean}
+ */
+function hasMetricsToken(authorization, token) {
+  const match = /^Bearer (.+)$/.exec(authorization || "");
+  if (!match) return false;
+  // compare digests so the comparison takes the same time whatever the input, and lengths never differ
+  const digest = (value) => crypto.createHash("sha256").update(value).digest();
+  return crypto.timingSafeEqual(digest(match[1]), digest(token));
+}
+
 function noop() {}
 
 // calculate latency on heartbeat
@@ -32,9 +47,14 @@ function heartbeat() {
  * The caller starts it with server.listen(port).
  * @param tls { cert, key } to serve HTTPS, or null/undefined for plain HTTP (behind a TLS-terminating proxy)
  * @param pingInterval milliseconds between heartbeat pings
+ * @param metricsToken shared secret that unlocks GET /metrics; without one, metrics are not served
  * @returns {{server: http.Server, wss: WebSocket.Server, register: client.Registry, close: function}}
  */
-function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
+function createServer({
+  tls,
+  pingInterval = PING_INTERVAL,
+  metricsToken,
+} = {}) {
   // Create a Registry which registers the metrics
   const register = new client.Registry();
   // Add a default label which is added to all metrics
@@ -68,25 +88,6 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
       registers,
       collect() {
         this.set(Object.keys(channels).length);
-      },
-    }),
-    channels_list: new client.Gauge({
-      name: "channel_players",
-      help: "Players in each channel",
-      labelNames: ["name"],
-      registers,
-      collect() {
-        for (let channel in channels) {
-          this.set(
-            { name: channel },
-            channels[channel].filter(
-              (ws) =>
-                ws &&
-                (ws.readyState === WebSocket.OPEN ||
-                  ws.readyState === WebSocket.CONNECTING),
-            ).length,
-          );
-        }
       },
     }),
     messages_incoming: new client.Counter({
@@ -255,7 +256,6 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
               ws.readyState === WebSocket.CONNECTING),
         )
       ) {
-        metrics.channels_list.remove({ name: channel });
         delete channels[channel];
       }
     }
@@ -266,11 +266,23 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
     clearInterval(interval);
   });
 
-  // plain HTTP requests: health check for hosting platforms, otherwise the metrics
+  // plain HTTP requests: health checks for hosting platforms, and metrics when a token is configured
   server.on("request", (req, res) => {
-    if (req.url === "/healthz") {
+    const { pathname } = new URL(req.url, "http://localhost");
+    if (pathname === "/healthz") {
       res.setHeader("Content-Type", "text/plain");
       res.end("ok");
+      return;
+    }
+    if (!metricsToken || pathname !== "/metrics") {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+    if (!hasMetricsToken(req.headers.authorization, metricsToken)) {
+      res.statusCode = 401;
+      res.setHeader("WWW-Authenticate", "Bearer");
+      res.end();
       return;
     }
     res.setHeader("Content-Type", register.contentType);
@@ -291,4 +303,4 @@ function createServer({ tls, pingInterval = PING_INTERVAL } = {}) {
   return { server, wss, register, close };
 }
 
-module.exports = { createServer, isAllowedOrigin };
+module.exports = { createServer, isAllowedOrigin, hasMetricsToken };
