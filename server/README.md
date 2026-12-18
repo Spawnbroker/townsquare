@@ -4,7 +4,17 @@ It allows a Storyteller and their player to communicate through
 a Websocket interface with each other. It only relays messages between
 the people in the same session: it stores nothing and knows nothing about the game rules.
 
-You need Node.js 24.15 or later (see `.nvmrc` in the project root).
+You need Node.js 24.15 or later (see `.nvmrc` in the project root). The server is its own npm package, with its own
+`package.json` and `package-lock.json` in this folder, separate from the site's in the project root. Install and start
+it from this folder:
+
+```shell
+cd server
+npm install
+npm start
+```
+
+That runs it in HTTPS mode; see [Modes](#modes) for the environment variables that pick another one.
 
 - `index.js` starts the server in the mode `config.js` picks from the environment.
 - `config.js` decides the mode, port and TLS settings (`getConfig`).
@@ -22,8 +32,7 @@ issue the certificates: `@` and `www` point to the static site, `live` to `towns
   the Virginia (US East) region, with the custom domain `live.letsrerack.com`.
 - **Access:** the service belongs to Spawnbroker's Render account. Ask him for dashboard access (logs, restarts,
   settings).
-- **Redeploying:** Render redeploys by itself when a commit on `main` changes `server/`, `package.json`,
-  `package-lock.json`, `.nvmrc` or `render.yaml`. Other changes, such as frontend-only ones, don't restart it. To
+- **Redeploying:** Render redeploys by itself when a commit on `main` changes `server/`, `.nvmrc` or `render.yaml`. Other changes, such as frontend-only ones, don't restart it. To
   redeploy by hand, use **Manual Deploy → Deploy latest commit** on the service's page in the Render dashboard.
 - **Monitoring:** a dashboard and a downtime alert in Spawnbroker's Grafana Cloud account (free tier), set up as in
   [Monitoring](#monitoring). `METRICS_TOKEN` is set on the service's **Environment** page in Render and in the
@@ -47,9 +56,9 @@ deploys. To get a new one, use **Settings → Deploy Hook** on the service's pag
 
 | Mode | Start with | Port | TLS |
 |---|---|---|---|
-| Development | `NODE_ENV=development node index.js` | 8081 | none |
-| Behind a TLS proxy (hosting platforms) | `PORT=<port> node index.js` | `$PORT` | provided by the platform's proxy |
-| HTTPS (self-hosted VM) | `node index.js` with `cert.pem` and `key.pem` in the working directory | 8080 | from the cert files |
+| Development | `NODE_ENV=development npm start` | 8081 | none |
+| Behind a TLS proxy (hosting platforms) | `PORT=<port> npm start` | `$PORT` | provided by the platform's proxy |
+| HTTPS (self-hosted VM) | `npm start` with `cert.pem` and `key.pem` in the working directory | 8080 | from the cert files |
 
 If `PORT` is set, it wins over the other two. In every mode the server listens on all network interfaces and
 answers `GET /healthz` with `ok`, for health checks. Metrics are off unless `METRICS_TOKEN` is set (see
@@ -113,9 +122,9 @@ dashboard's tests check that every query uses a metric the server reports.
 To run the backend locally, use the following commands from the project root:
 
 ```shell
+cd server
 npm install
-cd server/
-NODE_ENV=development node index.js
+NODE_ENV=development npm start
 ```
 
 This will open the backend server on `localhost:8081`. The frontend's
@@ -127,9 +136,9 @@ set by `VUE_APP_WSS_URL` in `.env.development` in the project root.
 These platforms provide HTTPS themselves and forward plain traffic to your app. Run the server in `PORT` mode:
 
 ```shell
+cd server
 npm install
-cd server/
-PORT=8080 node index.js
+PORT=8080 npm start
 ```
 
 Set `PORT` to the port the platform forwards to (many platforms set it for you), and don't set
@@ -141,7 +150,8 @@ On any platform:
 - Run **exactly one always-on instance**. The server keeps every session in memory: with several instances, a host
   and their players can end up on different ones, and an instance that sleeps or scales down ends running games. Avoid
   free tiers that sleep when idle and autoscaling.
-- Build command: `npm ci --omit=dev`, from the project root. Start command: `cd server && node index.js`.
+- Build command: `cd server && npm ci --omit=dev`. Start command: `cd server && npm start`. If the platform lets you
+  set a root directory instead, set it to `server` and use `npm ci --omit=dev` and `npm start`.
 - The runtime needs Node.js 24.15 or later.
 - Use `/healthz` if the platform asks for a health check path.
 
@@ -158,9 +168,9 @@ Copy or symlink these 2 files into your `server/` folder and then run
 the following commands from the project root:
 
 ```shell
-npm install
-cd server/
-node index.js
+cd server
+npm ci --omit=dev
+npm start
 ```
 
 This will make the backend server available at your domain on port 8080.

@@ -19,6 +19,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # also installs the server's dependencies, which its tests need
       - run: npm ci
       - run: npm run test:coverage
       # coverage.yml ("Report Coverage") turns these files into a pull request comment. It runs as a separate workflow

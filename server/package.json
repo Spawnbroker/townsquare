@@ -1,0 +1,17 @@
+{
+  "name": "townsquare-live-server",
+  "private": true,
+  "description": "Live session relay for the Blood on the Clocktower Town Square",
+  "license": "GPL-3.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "dependencies": {
+    "prom-client": "^13.0.0",
+    "ws": "^7.4.6"
+  }
+}
