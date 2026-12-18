@@ -1,0 +1,28 @@
+# Render Blueprint for the live session server (server/). See server/README.md.
+# Render reads this file when the service is created with New → Blueprint, and syncs changes to it afterwards.
+services:
+  - type: web
+    name: townsquare-live
+    runtime: node
+    # Must stay a single always-on instance: sessions live in memory. The free plan sleeps when idle.
+    plan: starter
+    numInstances: 1
+    region: virginia
+    branch: main
+    buildCommand: npm ci --omit=dev
+    # Render sets PORT, which sends plain HTTP behind a TLS proxy. Don't set NODE_ENV.
+    startCommand: cd server && node index.js
+    healthCheckPath: /healthz
+    # A redeploy restarts the server and briefly disconnects running games, so only redeploy when the server changes.
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - server/**
+        - package.json
+        - package-lock.json
+        - .nvmrc
+        - render.yaml
+    envVars:
+      # Keep in step with .nvmrc. package.json requires >=24.15.0, so npm ci fails on anything older.
+      - key: NODE_VERSION
+        value: "24"
