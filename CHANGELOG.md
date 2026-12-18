@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.17.0](https://github.com/Spawnbroker/townsquare/compare/v2.16.3...v2.17.0) (2026-12-18)
+
+
+### Features
+
+* add plain http port for hosted platforms ([#16](https://github.com/Spawnbroker/townsquare/issues/16)) ([f616e9e](https://github.com/Spawnbroker/townsquare/commit/f616e9e3c06075ad9315658ad45e311675fbb5f3))
+* file for hosting on render.com ([#20](https://github.com/Spawnbroker/townsquare/issues/20)) ([24910ca](https://github.com/Spawnbroker/townsquare/commit/24910ca04b2c27b8d6ce52da668d333a653c7450))
+* point production at our render.com server ([#21](https://github.com/Spawnbroker/townsquare/issues/21)) ([5117056](https://github.com/Spawnbroker/townsquare/commit/5117056a6add0e1b432d3a4d21f3a45baa6102ab))
+* read live server URL from environment files ([#15](https://github.com/Spawnbroker/townsquare/issues/15)) ([1f7ad4b](https://github.com/Spawnbroker/townsquare/commit/1f7ad4bc72b469975b74a2f9fcaec588c9675862))
+* Set up testing framework using Vitest ([#13](https://github.com/Spawnbroker/townsquare/issues/13)) ([42216e9](https://github.com/Spawnbroker/townsquare/commit/42216e96dfe9832d0a75468d1ee91039f9a462b6))
+
 ## [2.16.3](https://github.com/Spawnbroker/townsquare/compare/v2.16.2...v2.16.3) (2026-12-16)
 
 
