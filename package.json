@@ -13,11 +13,12 @@
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build ./src/main.js",
-    "lint": "vue-cli-service lint",
-    "lint-ci": "vue-cli-service lint --no-fix --max-warnings=0",
+    "lint": "vue-cli-service lint src tests server \"*.js\" \".*.js\"",
+    "lint-ci": "vue-cli-service lint --no-fix --max-warnings=0 src tests server \"*.js\" \".*.js\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "postinstall": "npm ci --prefix server"
   },
   "main": "App.vue",
   "engines": {
@@ -29,13 +30,11 @@
     "@fortawesome/free-solid-svg-icons": "^5.15.1",
     "@fortawesome/vue-fontawesome": "^0.1.10",
     "@vue/cli-service": "^5.0.8",
-    "prom-client": "^13.0.0",
     "sass": "^1.30.0",
     "sass-loader": "^8.0.2",
     "vue": "^2.6.12",
     "vue-template-compiler": "^2.7.15",
-    "vuex": "^3.6.0",
-    "ws": "^7.4.6"
+    "vuex": "^3.6.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue2": "^2.3.4",

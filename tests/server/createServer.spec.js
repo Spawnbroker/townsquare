@@ -2,14 +2,17 @@
 import { createRequire } from "module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// the server is CommonJS, so load it (and the ws client) through Node's require
 const require = createRequire(import.meta.url);
 const {
   createServer,
   isAllowedOrigin,
   hasMetricsToken,
 } = require("../../server/createServer");
-const WebSocket = require("ws");
+
+const serverRequire = createRequire(
+  new URL("../../server/package.json", import.meta.url),
+);
+const WebSocket = serverRequire("ws");
 
 const ALLOWED_ORIGIN = "http://localhost";
 const TOKEN = "test-metrics-token";

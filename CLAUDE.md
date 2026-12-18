@@ -13,7 +13,8 @@ Two parts:
 - **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
   `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`), and
-  `server/index.js` starts it. Tests are in `tests/server/`; `index.spec.js` runs `index.js` as a child process.
+  `server/index.js` starts it. It is its own npm package: its dependencies go in `server/package.json` (with its own
+  lockfile), never the root one. Tests are in `tests/server/`; `index.spec.js` runs `index.js` as a child process.
 
 ## Commands
 
@@ -28,10 +29,10 @@ npm run test:watch                # re-run tests on file changes
 npm run test:coverage             # tests plus a coverage table; HTML report in coverage/index.html
 
 # live session server, local mode (plain ws on port 8081, no certs needed)
-cd server && NODE_ENV=development node index.js
+cd server && NODE_ENV=development npm start
 
 # live session server behind a TLS proxy (we host on Render.com)
-cd server && PORT=8080 node index.js
+cd server && PORT=8080 npm start
 ```
 
 The live session server URL comes from `VUE_APP_WSS_URL`: `.env.development` (used by `npm run serve`) points to the
@@ -136,8 +137,7 @@ Follow the existing style; match the surrounding file.
   (secret `RENDER_DEPLOY_HOOK_URL`) with the release commit when release-please creates a release (merging its release
   PR), or when run by hand from the Actions tab. Merging to `main` alone does not change the live site.
 - **The live session server deploys from `main`**: it runs on Render at `live.letsrerack.com` (`render.yaml`; details in
-  `server/README.md`), which redeploys when a commit on `main` changes `server/`, `package.json`, `package-lock.json`,
-  `.nvmrc` or `render.yaml`. A redeploy briefly disconnects running games.
+  `server/README.md`), which redeploys when a commit on `main` changes `server/`, `.nvmrc` or `render.yaml`. A redeploy briefly disconnects running games.
 
 ## Writing issues
 

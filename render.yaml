@@ -8,9 +8,10 @@ services:
     numInstances: 1
     region: virginia
     branch: main
-    buildCommand: npm ci --omit=dev
+    # The server has its own package.json; the root one is only for the site.
+    buildCommand: cd server && npm ci --omit=dev
     # Render sets PORT, which sends plain HTTP behind a TLS proxy. Don't set NODE_ENV.
-    startCommand: cd server && node index.js
+    startCommand: cd server && npm start
     healthCheckPath: /healthz
     domains:
       - live.letsrerack.com
@@ -19,12 +20,10 @@ services:
     buildFilter:
       paths:
         - server/**
-        - package.json
-        - package-lock.json
         - .nvmrc
         - render.yaml
     envVars:
-      # Keep in step with .nvmrc. package.json requires >=24.15.0, so npm ci fails on anything older.
+      # Keep in step with .nvmrc. server/package.json requires >=24.15.0, so npm ci fails on anything older.
       - key: NODE_VERSION
         value: "24"
       # Turns on /metrics. Render asks for the value when a Blueprint is first created; on an
