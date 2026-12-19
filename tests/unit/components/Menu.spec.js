@@ -398,6 +398,17 @@ describe("Menu", () => {
       });
     });
 
+    it.each([null, ""])(
+      "does nothing when the join prompt returns %j",
+      async (answer) => {
+        answerPrompt(answer);
+        const { wrapper, mutations } = mountMenu();
+        await openTab(wrapper, "session");
+        await clickItem(wrapper, "Join");
+        expect(mutations).toEqual([]);
+      },
+    );
+
     describe("while hosting", () => {
       const hosting = (more = () => {}) => ({
         names: NAMES,
