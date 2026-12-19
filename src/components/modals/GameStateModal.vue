@@ -71,7 +71,7 @@ export default {
         if (edition) {
           this.$store.commit("setEdition", edition);
         }
-        if (bluffs.length) {
+        if (bluffs?.length) {
           bluffs.forEach((role, index) => {
             this.$store.commit("players/setBluff", {
               index,
