@@ -45,8 +45,9 @@ Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm inst
 
 Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). Where test files go is a rule (see Rules
 below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. How to write them is under Writing tests.
-Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images with webpack
-`require()` (e.g. `Token.vue`, `Player.vue`) need extra setup before they can be tested. `LiveSession` is a named
+Vite only runs the tests; the app is built by Vue CLI (webpack). Under Vitest, webpack-style `require()` of an image
+in a template resolves to the image's file path, so components that load images (e.g. `Token.vue`, `Player.vue`)
+can be tested as they are. `LiveSession` is a named
 export of `src/store/socket.js` so tests can construct it with a fake store.
 
 ## Architecture

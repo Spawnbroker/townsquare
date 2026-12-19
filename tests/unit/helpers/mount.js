@@ -15,6 +15,8 @@ const IconStub = {
 // The app's store is a single shared instance, so each mount resets it to a copy of its initial state.
 const initialState = structuredClone(store.state);
 
+// a component left mounted would re-render against the reset store, so each mount destroys the previous one
+let previous = null;
 let mutations = [];
 store.subscribe(({ type, payload }) => mutations.push({ type, payload }));
 
@@ -29,6 +31,7 @@ export const mountComponent = (
   component,
   { stubs = {}, setupStore = () => {}, ...options } = {},
 ) => {
+  previous?.destroy();
   localStorage.clear();
   store.replaceState(structuredClone(initialState));
   setupStore(store);
@@ -38,5 +41,6 @@ export const mountComponent = (
     stubs: { "font-awesome-icon": IconStub, ...stubs },
     ...options,
   });
+  previous = wrapper;
   return { wrapper, store, mutations };
 };
