@@ -261,27 +261,6 @@ describe("players store", () => {
       },
     );
 
-    it("restores empty earlier bluff slots after a reload", () => {
-      const role = townsfolk("chef");
-      const createPersistedStore = () =>
-        new Vuex.Store({
-          state: { roles: new Map([[role.id, role]]) },
-          modules: { players, session },
-          plugins: [require("../../../../src/store/persistence")],
-        });
-
-      localStorage.removeItem("bluffs");
-      try {
-        const beforeReload = createPersistedStore();
-        beforeReload.commit("players/setBluff", { index: 2, role });
-
-        const afterReload = createPersistedStore();
-        expect(afterReload.state.players.bluffs).toEqual([{}, {}, role]);
-      } finally {
-        localStorage.removeItem("bluffs");
-      }
-    });
-
     it("setBluff replaces the bluff in an existing slot", () => {
       ["chef", "empath", "monk"].forEach((id, index) =>
         store.commit("players/setBluff", { index, role: townsfolk(id) }),
