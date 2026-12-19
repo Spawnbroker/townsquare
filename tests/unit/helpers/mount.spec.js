@@ -25,6 +25,14 @@ describe("mountComponent", () => {
     expect(mutations).toEqual([]);
   });
 
+  it("arranges store state with setupStore without recording its mutations", () => {
+    const { wrapper, mutations } = mountComponent(StoreReader, {
+      setupStore: (store) => store.commit("toggleNight"),
+    });
+    expect(wrapper.text()).toBe("night");
+    expect(mutations).toEqual([]);
+  });
+
   it("clears localStorage written by earlier tests", () => {
     localStorage.setItem("muted", "1");
     mountComponent(StoreReader);
