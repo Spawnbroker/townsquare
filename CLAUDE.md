@@ -103,7 +103,7 @@ refactors.
 - Components: check what they render, which events they emit and which mutations they commit. Drive them the way a
   user would, by triggering clicks and input on rendered elements, and set them up through props, slots and the store.
   Don't read or set internal state, and don't call or spy on component methods.
-- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`.
+- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded.
 - Store modules: commit mutations and check the resulting state and getters.
 - `LiveSession`: check the messages it sends and the commits that incoming messages cause.
 - Server: talk to it over real connections and HTTP requests, and check what clients receive.
