@@ -109,6 +109,8 @@ refactors.
 - Store modules: commit mutations and check the resulting state and getters.
 - `LiveSession`: check the messages it sends and the commits that incoming messages cause.
 - Server: talk to it over real connections and HTTP requests, and check what clients receive.
+- Don't fix random results (e.g. mock `Math.random`) to force particular picks. Check what holds for any outcome
+  (counts, which set the picks come from), and when a test needs a particular state, create it the way a user would.
 - Name each test after the behaviour it checks.
 
 ## Rules
