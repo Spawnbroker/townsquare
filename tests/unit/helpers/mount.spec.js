@@ -33,6 +33,12 @@ describe("mountComponent", () => {
     expect(mutations).toEqual([]);
   });
 
+  it("destroys the previously mounted component", () => {
+    const first = mountComponent(StoreReader).wrapper;
+    mountComponent(StoreReader);
+    expect(first.exists()).toBe(false);
+  });
+
   it("clears localStorage written by earlier tests", () => {
     localStorage.setItem("muted", "1");
     mountComponent(StoreReader);
