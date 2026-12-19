@@ -39,6 +39,15 @@ describe("mountComponent", () => {
     expect(first.exists()).toBe(false);
   });
 
+  it("lets tests start a live session without connecting", () => {
+    const { store, mutations } = mountComponent(StoreReader);
+    store.commit("session/setSessionId", "game");
+    expect(store.state.session.sessionId).toBe("game");
+    expect(mutations).toEqual([
+      { type: "session/setSessionId", payload: "game" },
+    ]);
+  });
+
   it("clears localStorage written by earlier tests", () => {
     localStorage.setItem("muted", "1");
     mountComponent(StoreReader);
@@ -52,6 +61,18 @@ describe("mountComponent", () => {
     const { wrapper } = mountComponent(IconUser);
     await wrapper.find(".icon-stub").trigger("click");
     expect(wrapper.emitted("clicked")).toHaveLength(1);
+  });
+
+  it.each([
+    ["times", "times"],
+    [["fas", "check-square"], "check-square"],
+  ])("names the stubbed icon %j in data-icon", (iconProp, name) => {
+    const IconUser = {
+      data: () => ({ iconProp }),
+      template: `<font-awesome-icon :icon="iconProp" />`,
+    };
+    const { wrapper } = mountComponent(IconUser);
+    expect(wrapper.find(".icon-stub").attributes("data-icon")).toBe(name);
   });
 
   it("merges extra stubs with the default ones", () => {

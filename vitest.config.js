@@ -14,6 +14,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["tests/**/*.spec.js"],
+    setupFiles: ["tests/unit/setup.js"],
     coverage: {
       provider: "v8",
       // list every source file, so files without tests show up at 0% instead of being left out
