@@ -54,14 +54,17 @@ describe("mountComponent", () => {
     expect(localStorage.getItem("muted")).toBeNull();
   });
 
-  it("stubs font-awesome-icon and passes its clicks on", async () => {
-    const IconUser = {
-      template: `<font-awesome-icon icon="times" @click="$emit('clicked')" />`,
-    };
-    const { wrapper } = mountComponent(IconUser);
-    await wrapper.find(".icon-stub").trigger("click");
-    expect(wrapper.emitted("clicked")).toHaveLength(1);
-  });
+  it.each(["click", "mousedown"])(
+    "stubs font-awesome-icon and passes %s on",
+    async (event) => {
+      const IconUser = {
+        template: `<font-awesome-icon icon="times" @${event}="$emit('used')" />`,
+      };
+      const { wrapper } = mountComponent(IconUser);
+      await wrapper.find(".icon-stub").trigger(event);
+      expect(wrapper.emitted("used")).toHaveLength(1);
+    },
+  );
 
   it.each([
     ["times", "times"],

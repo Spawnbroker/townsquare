@@ -1,7 +1,8 @@
 import { mount } from "@vue/test-utils";
 import store from "../../../src/store";
 
-// Stands in for <font-awesome-icon>, with the icon's name in data-icon so tests can tell icons apart
+// Stands in for <font-awesome-icon>: passes its listeners on, like the real one, and puts the icon's name in
+// data-icon so tests can tell icons apart
 const IconStub = {
   props: ["icon"],
   render(h) {
@@ -9,7 +10,7 @@ const IconStub = {
     return h("i", {
       class: "icon-stub",
       attrs: { "data-icon": name },
-      on: { click: (event) => this.$emit("click", event) },
+      on: this.$listeners,
     });
   },
 };
