@@ -248,6 +248,19 @@ describe("players store", () => {
       ]);
     });
 
+    it.each([1, 2])(
+      "setBluff keeps earlier slots empty before slot %i",
+      (index) => {
+        const role = townsfolk("chef");
+        store.commit("players/setBluff", { index, role });
+
+        expect(store.state.players.bluffs).toEqual([
+          ...Array.from({ length: index }, () => ({})),
+          role,
+        ]);
+      },
+    );
+
     it("setBluff replaces the bluff in an existing slot", () => {
       ["chef", "empath", "monk"].forEach((id, index) =>
         store.commit("players/setBluff", { index, role: townsfolk(id) }),

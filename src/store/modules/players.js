@@ -138,6 +138,9 @@ const mutations = {
   },
   setBluff(state, { index, role } = {}) {
     if (index !== undefined) {
+      while (state.bluffs.length < index) {
+        state.bluffs.push({});
+      }
       state.bluffs.splice(index, 1, role);
     } else {
       state.bluffs = [];
