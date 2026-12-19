@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountComponent } from "../helpers/mount";
 import Player from "../../../src/components/Player.vue";
 
-// Token has its own spec and needs a filter that main.js registers globally.
 const TokenStub = { props: ["role"], template: "<div class='token-stub' />" };
 
 const mountPlayer = ({
