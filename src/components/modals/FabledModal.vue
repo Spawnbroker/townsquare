@@ -17,7 +17,7 @@ import Token from "../Token";
 export default {
   components: { Token, Modal },
   computed: {
-    ...mapState(["modals", "fabled", "grimoire"]),
+    ...mapState(["modals"]),
     fabled() {
       const fabled = [];
       this.$store.state.fabled.forEach((role) => {
