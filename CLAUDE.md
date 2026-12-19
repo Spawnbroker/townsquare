@@ -44,9 +44,10 @@ Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm inst
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
 
 Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). Where test files go is a rule (see Rules
-below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images
-with webpack `require()` (e.g. `Token.vue`, `Player.vue`) need extra setup before they can be tested. `LiveSession` is
-a named export of `src/store/socket.js` so tests can construct it with a fake store.
+below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. How to write them is under Writing tests.
+Vite only runs the tests; the app is built by Vue CLI (webpack), so components that load images with webpack
+`require()` (e.g. `Token.vue`, `Player.vue`) need extra setup before they can be tested. `LiveSession` is a named
+export of `src/store/socket.js` so tests can construct it with a fake store.
 
 ## Architecture
 
@@ -93,6 +94,20 @@ Follow the existing style; match the surrounding file.
 - Styles: `<style scoped lang="scss">` in each component; shared variables in `src/vars.scss`, breakpoints in
   `src/media.scss`.
 - Do not commit `dist/` or `*.pem` files.
+
+## Writing tests
+
+Test behaviour, not implementation: what a user or another part of the app can observe. Such tests survive
+refactors.
+
+- Components: check what they render, which events they emit and which mutations they commit. Drive them the way a
+  user would, by triggering clicks and input on rendered elements, and set them up through props, slots and the store.
+  Don't read or set internal state, and don't call or spy on component methods.
+- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`.
+- Store modules: commit mutations and check the resulting state and getters.
+- `LiveSession`: check the messages it sends and the commits that incoming messages cause.
+- Server: talk to it over real connections and HTTP requests, and check what clients receive.
+- Name each test after the behaviour it checks.
 
 ## Rules
 

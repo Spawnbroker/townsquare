@@ -1,23 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { mountComponent } from "../../helpers/mount";
 import Modal from "../../../../src/components/modals/Modal.vue";
 
-// Stands in for <font-awesome-icon> and passes its clicks on, like the real component does.
-const IconStub = {
-  props: ["icon"],
-  render(h) {
-    return h("i", {
-      class: "icon-stub",
-      on: { click: (event) => this.$emit("click", event) },
-    });
-  },
-};
-
 const mountModal = () =>
-  mount(Modal, {
-    slots: { default: "<p>Modal content</p>" },
-    stubs: { "font-awesome-icon": IconStub },
-  });
+  mountComponent(Modal, { slots: { default: "<p>Modal content</p>" } }).wrapper;
 
 describe("Modal", () => {
   it("renders its slot content", () => {
