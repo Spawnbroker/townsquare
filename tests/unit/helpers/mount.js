@@ -1,12 +1,14 @@
 import { mount } from "@vue/test-utils";
 import store from "../../../src/store";
 
-// Stands in for <font-awesome-icon>
+// Stands in for <font-awesome-icon>, with the icon's name in data-icon so tests can tell icons apart
 const IconStub = {
   props: ["icon"],
   render(h) {
+    const name = Array.isArray(this.icon) ? this.icon[1] : this.icon;
     return h("i", {
       class: "icon-stub",
+      attrs: { "data-icon": name },
       on: { click: (event) => this.$emit("click", event) },
     });
   },

@@ -29,10 +29,7 @@ const mountPlayer = ({
   return { ...mounted, player };
 };
 
-// committing session/setSessionId would make the live session try to connect
-const inLiveSession = (store) => {
-  store.state.session.sessionId = "game";
-};
+const inLiveSession = (store) => store.commit("session/setSessionId", "game");
 
 const update = (player, property, value) => (store) =>
   store.commit("players/update", { player, property, value });
