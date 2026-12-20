@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.19.2](https://github.com/Spawnbroker/townsquare/compare/v2.19.1...v2.19.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **edition:** report custom script URL request failures ([#85](https://github.com/Spawnbroker/townsquare/issues/85)) ([@rajvveer](https://github.com/rajvveer)) ([d9ca5bf](https://github.com/Spawnbroker/townsquare/commit/d9ca5bfde09bec5f2987e23211f739732ba84702))
+* keep demon bluffs in their selected slots ([#27](https://github.com/Spawnbroker/townsquare/issues/27)) ([@hussain301](https://github.com/hussain301)) ([3677a04](https://github.com/Spawnbroker/townsquare/commit/3677a04eddee7b2fce763d10cf315bdc9cc37e61))
+* load game state with no bluffs ([#68](https://github.com/Spawnbroker/townsquare/issues/68)) (@Spawnbroker) ([9a229f6](https://github.com/Spawnbroker/townsquare/commit/9a229f6df8ab1c22e6be09b48280f1bad48ac4a0))
+* **menu:** ignore cancelled or empty join prompt ([#61](https://github.com/Spawnbroker/townsquare/issues/61)) ([@maxlongartist](https://github.com/maxlongartist)) ([3ca2dd4](https://github.com/Spawnbroker/townsquare/commit/3ca2dd4df4d9c27d9e801747c16583d0dd2695f3))
+* **server:** count spam disconnect messages only once ([#88](https://github.com/Spawnbroker/townsquare/issues/88)) (@Spawnbroker) ([fac5f55](https://github.com/Spawnbroker/townsquare/commit/fac5f5566a70f8ade50f495d45f9501ff89617ee))
+
 ## [2.19.1](https://github.com/Spawnbroker/townsquare/compare/v2.19.0...v2.19.1) (2026-12-18)
 
 
