@@ -1,4 +1,6 @@
 // @vitest-environment node
+import http from "http";
+import https from "https";
 import { createRequire } from "module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -324,6 +326,216 @@ describe("createServer", () => {
     await new Promise((resolve, reject) => {
       ws.once("open", resolve);
       ws.once("error", reject);
+    });
+  });
+
+  it("serves HTTPS when given TLS settings, and plain HTTP without", async () => {
+    expect(relay.server).toBeInstanceOf(http.Server);
+    expect(relay.server).not.toBeInstanceOf(https.Server);
+    const secure = createServer({ tls: {} });
+    try {
+      expect(secure.server).toBeInstanceOf(https.Server);
+    } finally {
+      await secure.close();
+    }
+  });
+
+  it("ignores the case of the channel and player id", async () => {
+    await connect("/game1/host");
+    const { reason } = await nextClose(open("/Game1/HOST"));
+    expect(String(reason)).toContain("already has a host");
+  });
+
+  describe("routing messages", () => {
+    /**
+     * Collect every message a socket receives from now on.
+     * @param ws socket
+     * @returns {string[]}
+     */
+    const collect = (ws) => {
+      const messages = [];
+      ws.on("message", (data) => messages.push(data));
+      return messages;
+    };
+
+    // give a stray message time to arrive before checking that none did
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+    it("sends other messages to everyone else in the channel, not back to the sender", async () => {
+      const host = await connect("/game1/host");
+      const sender = await connect("/game1/player1");
+      const other = await connect("/game1/player2");
+      const echoes = collect(sender);
+      const toHost = nextMessage(host);
+      const toOther = nextMessage(other);
+      const message = JSON.stringify(["vote", [1, true, false]]);
+      sender.send(message);
+      expect(await toHost).toBe(message);
+      expect(await toOther).toBe(message);
+      await settle();
+      expect(echoes).toEqual([]);
+    });
+
+    it("sends the host's pings to every player, with the latency filled in", async () => {
+      const host = await connect("/game1/host");
+      const player1 = await connect("/game1/player1");
+      const player2 = await connect("/game1/player2");
+      const echoes = collect(host);
+      const received = [nextMessage(player1), nextMessage(player2)];
+      host.send(JSON.stringify(["ping", [2, "latency"]]));
+      for (const message of await Promise.all(received)) {
+        expect(message).toMatch(/^\["ping",\[2,"\d+"\]\]$/);
+      }
+      await settle();
+      expect(echoes).toEqual([]);
+    });
+
+    it("sends a player's pings only to the host", async () => {
+      const host = await connect("/game1/host");
+      const player1 = await connect("/game1/player1");
+      const player2 = await connect("/game1/player2");
+      const toOtherPlayer = collect(player2);
+      const toHost = nextMessage(host);
+      player1.send(JSON.stringify(["ping", ["player1", "latency"]]));
+      expect(await toHost).toMatch(/^\["ping",\["player1","\d+"\]\]$/);
+      await settle();
+      expect(toOtherPlayer).toEqual([]);
+    });
+
+    it("delivers each part of a direct message only to the player it names", async () => {
+      const host = await connect("/game1/host");
+      const player1 = await connect("/game1/player1");
+      const player2 = await connect("/game1/player2");
+      const player3 = await connect("/game1/player3");
+      const toPlayer3 = collect(player3);
+      const received = [nextMessage(player1), nextMessage(player2)];
+      host.send(
+        JSON.stringify([
+          "direct",
+          {
+            player1: ["player", { index: 0, property: "role", value: "imp" }],
+            player2: ["player", { index: 1, property: "role", value: "chef" }],
+          },
+        ]),
+      );
+      expect(await Promise.all(received)).toEqual([
+        JSON.stringify([
+          "player",
+          { index: 0, property: "role", value: "imp" },
+        ]),
+        JSON.stringify([
+          "player",
+          { index: 1, property: "role", value: "chef" },
+        ]),
+      ]);
+      await settle();
+      expect(toPlayer3).toEqual([]);
+    });
+
+    it("delivers a player's direct message to the host", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      const received = nextMessage(host);
+      player.send(
+        JSON.stringify(["direct", { host: ["getGamestate", "player1"] }]),
+      );
+      expect(await received).toBe(JSON.stringify(["getGamestate", "player1"]));
+    });
+
+    it("drops a direct message that isn't valid JSON, and keeps the connection", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      const toPlayer = collect(player);
+      host.send('["direct",{not json');
+      await settle();
+      expect(toPlayer).toEqual([]);
+      expect(console.log).toHaveBeenCalledWith(
+        "error parsing direct message JSON",
+        expect.any(SyntaxError),
+      );
+      const received = nextMessage(player);
+      host.send(JSON.stringify(["isNight", true]));
+      expect(await received).toBe(JSON.stringify(["isNight", true]));
+    });
+  });
+
+  describe("limits", () => {
+    /**
+     * Read one counter or gauge from /metrics.
+     * @param name metric name
+     * @returns {Promise<number>}
+     */
+    const metric = async (name) => {
+      const response = await get("/metrics", {
+        Authorization: `Bearer ${TOKEN}`,
+      });
+      const match = (await response.text()).match(
+        new RegExp(`^${name}\\{[^}]*\\} (\\S+)$`, "m"),
+      );
+      return Number(match[1]);
+    };
+
+    const playersIn = (channel) =>
+      Object.hasOwn(relay.channels, channel)
+        ? relay.channels[channel].map((ws) => ws.playerId)
+        : null;
+
+    it("disconnects a client that sends more than 5 messages a second", async () => {
+      // with a 1 second ping interval the limit is 5 messages between heartbeats
+      await start({ metricsToken: TOKEN, pingInterval: 1000 });
+      await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      const closed = nextClose(player);
+      for (let i = 0; i < 20; i++) {
+        player.send(JSON.stringify(["vote", [1, true, false]]));
+      }
+      const { code, reason } = await closed;
+      expect(code).toBe(1000);
+      expect(String(reason)).toBe(
+        "Your app seems to be malfunctioning, please clear your browser cache.",
+      );
+      expect(await metric("connection_terminated_spam")).toBe(1);
+      expect(
+        console.log.mock.calls.filter(
+          ([, text]) => text === "disconnecting user due to spam",
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("counts a rejected second host", async () => {
+      await start({ metricsToken: TOKEN });
+      await connect("/game1/host");
+      await nextClose(open("/game1/host"));
+      expect(await metric("connection_terminated_host")).toBe(1);
+    });
+
+    it("keeps clients that answer its pings", async () => {
+      await start({ pingInterval: 20 });
+      await connect("/game1/host");
+      await connect("/game1/player1");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(playersIn("game1")).toEqual(["host", "player1"]);
+    });
+
+    // A frozen browser tab stops answering pings. Pausing the test client's socket stops it reading the relay's pings,
+    // so it never answers them.
+    const freeze = (ws) => ws._socket.pause();
+
+    it("disconnects a client that stops answering its pings", async () => {
+      await start({ metricsToken: TOKEN, pingInterval: 20 });
+      await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      freeze(player);
+      await vi.waitFor(() => expect(playersIn("game1")).toEqual(["host"]));
+      expect(await metric("connection_terminated_timeout")).toBe(1);
+    });
+
+    it("forgets a channel whose only client stops answering", async () => {
+      await start({ pingInterval: 20 });
+      freeze(await connect("/game1/host"));
+      await vi.waitFor(() => expect(playersIn("game1")).toBeNull());
+      const health = await get("/healthz");
+      expect(await health.text()).toBe("ok");
     });
   });
 });
