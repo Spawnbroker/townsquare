@@ -7,56 +7,14 @@ import {
   it,
   vi,
 } from "vitest";
+import {
+  commands,
+  lastSocket,
+  opened,
+  useFakeWebSocket,
+} from "../helpers/fakeWebSocket";
 import { resetStore } from "../helpers/mount";
 import { getServerUrl, LiveSession } from "../../../src/store/socket";
-
-// Stands in for the browser's WebSocket. Tests play the server's part: they open the connection, deliver
-// messages and close it, and read what LiveSession sent.
-let opened = [];
-
-class FakeWebSocket {
-  constructor(url) {
-    this.url = url;
-    this.readyState = 0;
-    this.sent = [];
-    this.listeners = [];
-    opened.push(this);
-  }
-
-  addEventListener(type, listener) {
-    if (type === "message") this.listeners.push(listener);
-  }
-
-  send(data) {
-    this.sent.push(JSON.parse(data));
-  }
-
-  close(code) {
-    this.closedWith = code;
-  }
-
-  open() {
-    this.readyState = 1;
-    this.onopen();
-  }
-
-  receive(command, params) {
-    this.receiveRaw(JSON.stringify([command, params]));
-  }
-
-  receiveRaw(data) {
-    this.listeners.forEach((listener) => listener({ data }));
-  }
-
-  serverClose(code, reason = "") {
-    this.readyState = 3;
-    this.onclose({ code, reason });
-  }
-}
-
-const lastSocket = () => opened[opened.length - 1];
-
-const commands = (socket) => socket.sent.map(([command]) => command);
 
 const asPlayer = (store) => {
   store.commit("session/setSpectator", true);
@@ -126,8 +84,7 @@ describe("LiveSession", () => {
     mutations.filter((mutation) => mutation.type === type);
 
   beforeEach(() => {
-    opened = [];
-    vi.stubGlobal("WebSocket", FakeWebSocket);
+    useFakeWebSocket();
     vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
     vi.useFakeTimers();
   });
@@ -1487,8 +1444,7 @@ describe("default export (the store plugin)", () => {
   };
 
   beforeEach(() => {
-    opened = [];
-    vi.stubGlobal("WebSocket", FakeWebSocket);
+    useFakeWebSocket();
     vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
     vi.useFakeTimers();
   });
