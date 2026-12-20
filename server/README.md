@@ -16,7 +16,8 @@ npm start
 
 That runs it in HTTPS mode; see [Modes](#modes) for the environment variables that pick another one.
 
-- `index.js` starts the server in the mode `config.js` picks from the environment.
+- `start.js` starts the server in the mode `config.js` picks from the environment, and `index.js` is the entry point
+  that calls it.
 - `config.js` decides the mode, port and TLS settings (`getConfig`).
 - `createServer.js` contains the relay itself. Tests in `tests/server/` start it on a random port.
 - `grafana-dashboard.json` is a Grafana dashboard for the server's metrics (see [Monitoring](#monitoring)).

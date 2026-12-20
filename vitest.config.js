@@ -19,8 +19,9 @@ export default defineConfig({
       provider: "v8",
       // list every source file, so files without tests show up at 0% instead of being left out
       include: ["src/**/*.{js,vue}", "server/**/*.js"],
-      // pm2 process settings, not code
-      exclude: ["server/ecosystem.config.js"],
+      // ecosystem.config.js: pm2 process settings, not code. index.js: the server's entry point, which
+      // tests/server/index.spec.js runs as a separate process, out of coverage's sight
+      exclude: ["server/ecosystem.config.js", "server/index.js"],
       // skipFull: false keeps fully covered files in the terminal table
       // json-summary and json feed the pull request comment (.github/workflows/coverage.yml)
       reporter: [["text", { skipFull: false }], "html", "json-summary", "json"],

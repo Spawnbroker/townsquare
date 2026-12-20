@@ -12,9 +12,11 @@ Two parts:
 - **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vue CLI 5 (webpack). No router, no backend API.
 - **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
-  `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`), and
-  `server/index.js` starts it. It is its own npm package: its dependencies go in `server/package.json` (with its own
-  lockfile), never the root one. Tests are in `tests/server/`; `index.spec.js` runs `index.js` as a child process.
+  `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`),
+  `server/start.js` starts it in that mode (`startServer`), and `server/index.js` is the entry point that calls
+  `startServer` with the real environment. It is its own npm package: its dependencies go in `server/package.json` (with
+  its own lockfile), never the root one. Tests are in `tests/server/`; `start.spec.js` tests startup in-process, and
+  `index.spec.js` runs `index.js` as a child process to check the entry point is wired up.
 
 ## Commands
 
