@@ -56,7 +56,7 @@ let fetch;
 let alert;
 
 beforeEach(() => {
-  fetch = vi.fn().mockResolvedValue({ json: async () => SCRIPT });
+  fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => SCRIPT });
   vi.stubGlobal("fetch", fetch);
   alert = vi.spyOn(window, "alert").mockImplementation(() => {});
 });
@@ -156,8 +156,39 @@ describe("EditionModal", () => {
         expectScriptLoaded(mutations, store);
       });
 
+      it("reports a failed request and lets the user retry", async () => {
+        fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        const { wrapper, store, mutations } = mountEditionModal();
+        await openCustom(wrapper);
+        await item(wrapper, ".scripts li", "Catfishing").trigger("click");
+        await settle();
+        expect(alert).toHaveBeenCalledWith(
+          "Error loading custom script: Failed to fetch",
+        );
+        expect(mutations).toEqual([]);
+
+        await item(wrapper, ".scripts li", "Catfishing").trigger("click");
+        await settle();
+        expectScriptLoaded(mutations, store);
+      });
+
+      it("reports an HTTP error without reading the response as a script", async () => {
+        const json = vi.fn().mockResolvedValue(SCRIPT);
+        fetch.mockResolvedValue({ ok: false, status: 404, json });
+        const { wrapper, mutations } = mountEditionModal();
+        await openCustom(wrapper);
+        await item(wrapper, ".scripts li", "Catfishing").trigger("click");
+        await settle();
+        expect(alert).toHaveBeenCalledWith(
+          "Error loading custom script: HTTP 404",
+        );
+        expect(json).not.toHaveBeenCalled();
+        expect(mutations).toEqual([]);
+      });
+
       it("explains when the file isn't valid JSON", async () => {
         fetch.mockResolvedValue({
+          ok: true,
           json: async () => {
             throw new SyntaxError("Unexpected token");
           },
@@ -268,7 +299,7 @@ describe("EditionModal", () => {
     describe("reading the script", () => {
       const load = async (script) => {
         const mounted = mountEditionModal();
-        fetch.mockResolvedValue({ json: async () => script });
+        fetch.mockResolvedValue({ ok: true, json: async () => script });
         await openCustom(mounted.wrapper);
         await item(mounted.wrapper, ".scripts li", "Catfishing").trigger(
           "click",
