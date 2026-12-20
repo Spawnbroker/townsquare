@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mountComponent, resetStore } from "./mount";
 
 const StoreReader = {
@@ -113,5 +113,38 @@ describe("resetStore", () => {
     const { wrapper } = mountComponent(StoreReader);
     resetStore();
     expect(wrapper.exists()).toBe(false);
+  });
+});
+
+describe("cleaning up after each test", () => {
+  const Broken = {
+    template: `<button @click="fail">Fail</button>`,
+    methods: {
+      fail() {
+        throw new Error("component error");
+      },
+    },
+  };
+
+  it("reports a component's error once, then mounts cleanly", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { wrapper } = mountComponent(Broken);
+    await wrapper.find("button").trigger("click");
+    expect(() => resetStore()).toThrow("component error");
+    expect(() => resetStore()).not.toThrow();
+    expect(mountComponent(StoreReader).wrapper.text()).toBe("day");
+    vi.restoreAllMocks();
+  });
+
+  // these two run in order: the first leaves a component mounted, the second checks it was destroyed in between
+  let leftOver;
+
+  it("leaves a component mounted at the end of a test", () => {
+    leftOver = mountComponent(StoreReader).wrapper;
+    expect(leftOver.exists()).toBe(true);
+  });
+
+  it("finds it destroyed in the next test", () => {
+    expect(leftOver.exists()).toBe(false);
   });
 });
