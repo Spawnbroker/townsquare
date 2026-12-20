@@ -1,54 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  commands,
+  lastSocket,
+  opened,
+  useFakeWebSocket,
+} from "../helpers/fakeWebSocket";
 import { resetStore } from "../helpers/mount";
 import { getServerUrl, LiveSession } from "../../../src/store/socket";
-
-// Stands in for the browser's WebSocket. Tests play the server's part: they open the connection, deliver
-// messages and close it, and read what LiveSession sent.
-let opened = [];
-
-class FakeWebSocket {
-  constructor(url) {
-    this.url = url;
-    this.readyState = 0;
-    this.sent = [];
-    this.listeners = [];
-    opened.push(this);
-  }
-
-  addEventListener(type, listener) {
-    if (type === "message") this.listeners.push(listener);
-  }
-
-  send(data) {
-    this.sent.push(JSON.parse(data));
-  }
-
-  close(code) {
-    this.closedWith = code;
-  }
-
-  open() {
-    this.readyState = 1;
-    this.onopen();
-  }
-
-  receive(command, params) {
-    this.receiveRaw(JSON.stringify([command, params]));
-  }
-
-  receiveRaw(data) {
-    this.listeners.forEach((listener) => listener({ data }));
-  }
-
-  serverClose(code, reason = "") {
-    this.readyState = 3;
-    this.onclose({ code, reason });
-  }
-}
-
-const lastSocket = () => opened[opened.length - 1];
-
-const commands = (socket) => socket.sent.map(([command]) => command);
 
 const asPlayer = (store) => {
   store.commit("session/setSpectator", true);
@@ -118,8 +84,7 @@ describe("LiveSession", () => {
     mutations.filter((mutation) => mutation.type === type);
 
   beforeEach(() => {
-    opened = [];
-    vi.stubGlobal("WebSocket", FakeWebSocket);
+    useFakeWebSocket();
     vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
     vi.useFakeTimers();
   });
@@ -1432,6 +1397,232 @@ describe("LiveSession", () => {
         socket.receive("lock", [3, true]);
         expect(committed("session/vote")).toEqual([]);
       });
+    });
+  });
+});
+
+describe("default export (the store plugin)", () => {
+  let livePlugin;
+  let store;
+  let unsubscribe;
+
+  // tests/unit/setup.js replaces the plugin for every other spec, so this one loads the real module
+  beforeAll(async () => {
+    ({ default: livePlugin } = await vi.importActual(
+      "../../../src/store/socket",
+    ));
+  });
+
+  // The plugin subscribes to the store for good. Installing it on a stand-in that passes everything through to the
+  // app's store lets each test remove that subscription afterwards.
+  const install = ({ hash = "", setup = () => {} } = {}) => {
+    ({ store } = resetStore(setup));
+    window.location.hash = hash;
+    livePlugin({
+      get state() {
+        return store.state;
+      },
+      getters: store.getters,
+      commit: (...args) => store.commit(...args),
+      subscribe: (handler) => {
+        unsubscribe = store.subscribe(handler);
+      },
+    });
+  };
+
+  const hostSession = (setup = () => {}) => {
+    install({
+      setup: (store) => {
+        addPlayers(store, 3);
+        setup(store);
+      },
+    });
+    store.commit("session/setSessionId", "game");
+    lastSocket().open();
+    lastSocket().sent = [];
+    return lastSocket();
+  };
+
+  beforeEach(() => {
+    useFakeWebSocket();
+    vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    unsubscribe?.();
+    unsubscribe = null;
+    window.location.hash = "";
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  describe("joining", () => {
+    it("joins the session in the link as a player, with the grimoire hidden", () => {
+      install({
+        hash: "#abc",
+        setup: (store) => store.commit("session/setPlayerId", "player1"),
+      });
+      expect(store.state.session).toMatchObject({
+        isSpectator: true,
+        sessionId: "abc",
+      });
+      expect(store.state.grimoire.isPublic).toBe(false);
+      expect(lastSocket().url).toBe("ws://example.test/abc/player1");
+    });
+
+    it("doesn't connect without a session in the link", () => {
+      install();
+      expect(opened).toEqual([]);
+    });
+
+    it("connects when a session is started", () => {
+      install();
+      store.commit("session/setSessionId", "game");
+      expect(lastSocket().url).toBe("ws://example.test/game/host");
+    });
+
+    it("leaves the session, and clears it from the link, when it is ended", () => {
+      install({ hash: "#abc" });
+      const socket = lastSocket();
+      socket.open();
+      store.commit("session/setSessionId", "");
+      expect(socket.closedWith).toBe(1000);
+      expect(window.location.hash).toBe("");
+    });
+  });
+
+  describe("sending store changes", () => {
+    const update = (index, property, value) => ({
+      player: store.state.players.players[index],
+      property,
+      value,
+    });
+
+    it.each([
+      ["toggleNight", () => [true], [["isNight", true]]],
+      [
+        "setEdition",
+        () => [{ id: "bmr" }],
+        [["edition", { edition: { id: "bmr" } }]],
+      ],
+      [
+        "players/setFabled",
+        () => [{ fabled: [store.state.fabled.get("angel")] }],
+        [["fabled", [{ id: "angel" }]]],
+      ],
+      ["session/setMarkedPlayer", () => [1], [["marked", 1]]],
+      ["session/setVotingSpeed", () => [2000], [["votingSpeed", 2000]]],
+      [
+        "session/setVoteHistoryAllowed",
+        () => [false],
+        [["isVoteHistoryAllowed", false]],
+      ],
+      ["session/clearVoteHistory", () => [], [["clearVoteHistory", null]]],
+      ["session/setVoteInProgress", () => [true], [["isVoteInProgress", true]]],
+      [
+        "session/nomination",
+        () => [{ nomination: [0, 1] }],
+        [
+          ["votingSpeed", 3000],
+          ["nomination", [0, 1]],
+        ],
+      ],
+      [
+        "session/setNomination",
+        () => [[0, 1]],
+        [
+          ["votingSpeed", 3000],
+          ["nomination", [0, 1]],
+        ],
+      ],
+      ["players/swap", () => [[0, 1]], [["swap", [0, 1]]]],
+      ["players/move", () => [[0, 1]], [["move", [0, 1]]]],
+      ["players/remove", () => [1], [["remove", 1]]],
+      [
+        "players/update",
+        () => [update(1, "isDead", true)],
+        [["player", { index: 1, property: "isDead", value: true }]],
+      ],
+      [
+        "players/update",
+        () => [update(1, "pronouns", "they/them")],
+        [["pronouns", [1, "they/them"]]],
+      ],
+    ])("sends %s", (mutation, payload, sent) => {
+      const socket = hostSession();
+      store.commit(mutation, ...payload());
+      expect(socket.sent).toEqual(sent);
+    });
+
+    it.each([
+      ["players/add", () => ["Dave"], 4],
+      ["players/clear", () => [], 0],
+      ["players/set", () => [[{ name: "Zoe", role: {}, reminders: [] }]], 1],
+    ])("sends only the players after %s", (mutation, payload, count) => {
+      const socket = hostSession();
+      store.commit(mutation, ...payload());
+      expect(socket.sent).toEqual([
+        [
+          "gs",
+          {
+            gamestate: expect.any(Array),
+            isLightweight: true,
+          },
+        ],
+      ]);
+      expect(socket.sent[0][1].gamestate).toHaveLength(count);
+    });
+
+    it("sends a vote cast here, but not one received from the session", () => {
+      const socket = hostSession((store) =>
+        store.commit("session/nomination", { nomination: [0, 1] }),
+      );
+      store.commit("session/voteSync", [2, true]);
+      store.commit("session/vote", [0, true]);
+      expect(socket.sent).toEqual([["vote", [2, true, true]]]);
+    });
+
+    it("sends the locked vote", () => {
+      const socket = hostSession((store) =>
+        store.commit("session/nomination", {
+          nomination: [0, 1],
+          votes: [false, false, true],
+        }),
+      );
+      store.commit("session/lockVote");
+      expect(socket.sent).toEqual([["lock", [1, false]]]);
+      store.commit("session/lockVote");
+      expect(socket.sent[1]).toEqual(["lock", [2, true]]);
+    });
+
+    it("hands out characters only when asked to", () => {
+      const socket = hostSession();
+      socket.receive("ping", ["player2", 50]);
+      socket.receive("claim", [0, "player2"]);
+      socket.sent = [];
+      store.commit("session/distributeRoles", false);
+      expect(socket.sent).toEqual([]);
+      store.commit("session/distributeRoles", true);
+      expect(socket.sent).toEqual([
+        ["direct", { player2: ["player", { index: 0, property: "role" }] }],
+      ]);
+    });
+
+    it("sends a player's seat claim", () => {
+      install({
+        hash: "#abc",
+        setup: (store) => {
+          store.commit("session/setPlayerId", "player1");
+          addPlayers(store, 2);
+        },
+      });
+      const socket = lastSocket();
+      socket.open();
+      socket.sent = [];
+      store.commit("session/claimSeat", 1);
+      expect(socket.sent).toEqual([["claim", [1, "player1"]]]);
     });
   });
 });

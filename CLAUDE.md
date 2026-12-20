@@ -108,8 +108,8 @@ refactors.
   committing `session/setSessionId` in a test doesn't try to connect.
 - Store modules: commit mutations and check the resulting state and getters.
 - `LiveSession`: check the messages it sends and the commits that incoming messages cause. Drive it through the fake
-  WebSocket in its spec (open, deliver messages, close) and use the real store, reset with `resetStore` from the mount
-  helper, rather than calling its private methods or setting its private state.
+  WebSocket in `tests/unit/helpers/fakeWebSocket.js` (open, deliver messages, close) and use the real store, reset
+  with `resetStore` from the mount helper, rather than calling its private methods or setting its private state.
 - Server: talk to it over real connections and HTTP requests, and check what clients receive.
 - Don't fix random results (e.g. mock `Math.random`) to force particular picks. Check what holds for any outcome
   (counts, which set the picks come from), and when a test needs a particular state, create it the way a user would.
