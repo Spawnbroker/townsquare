@@ -306,6 +306,9 @@ describe("LiveSession", () => {
         ["move", [1, 2], "players/move"],
         ["remove", 3, "players/remove"],
         ["marked", 4, "session/setMarkedPlayer"],
+        ["isNight", true, "toggleNight"],
+        ["votingSpeed", 2000, "session/setVotingSpeed"],
+        ["isVoteInProgress", true, "session/setVoteInProgress"],
       ])("applies %s messages from the host", (command, params, mutation) => {
         const { socket } = startConnected((store) => {
           asPlayer(store);
@@ -314,6 +317,26 @@ describe("LiveSession", () => {
         socket.receive(command, params);
         expect(committed(mutation)).toEqual([
           { type: mutation, payload: params },
+        ]);
+      });
+
+      it("clears their vote history when the host changes who can see it", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          store.commit("session/setVoteHistoryAllowed", false);
+        });
+        socket.receive("isVoteHistoryAllowed", true);
+        expect(mutations).toEqual([
+          { type: "session/setVoteHistoryAllowed", payload: true },
+          { type: "session/clearVoteHistory", payload: undefined },
+        ]);
+      });
+
+      it("clears their vote history when the host clears it", () => {
+        const { socket } = startConnected(asPlayer);
+        socket.receive("clearVoteHistory");
+        expect(mutations).toEqual([
+          { type: "session/clearVoteHistory", payload: undefined },
         ]);
       });
 
@@ -332,6 +355,11 @@ describe("LiveSession", () => {
         ["marked", 4],
         ["isNight", true],
         ["nomination", [0, 1]],
+        ["votingSpeed", 2000],
+        ["isVoteInProgress", true],
+        ["isVoteHistoryAllowed", false],
+        ["clearVoteHistory", undefined],
+        ["lock", [2, true]],
       ])("does not accept %s messages from players", (command, params) => {
         const { socket } = startConnected((store) => addPlayers(store, 5));
         socket.receive(command, params);
@@ -1134,6 +1162,276 @@ describe("LiveSession", () => {
       const { socket } = startConnected((store) => addPlayers(store, 1));
       socket.receive("pronouns", [3, "they/them"]);
       expect(pronouns()).toEqual([""]);
+    });
+  });
+
+  describe("storyteller controls", () => {
+    it.each([
+      [
+        "setIsNight",
+        [],
+        ["isNight", true],
+        (store) => store.commit("toggleNight", true),
+      ],
+      [
+        "setVoteHistoryAllowed",
+        [],
+        ["isVoteHistoryAllowed", false],
+        (store) => store.commit("session/setVoteHistoryAllowed", false),
+      ],
+      [
+        "setVoteInProgress",
+        [],
+        ["isVoteInProgress", true],
+        (store) => store.commit("session/setVoteInProgress", true),
+      ],
+      ["setVotingSpeed", [2000], ["votingSpeed", 2000], () => {}],
+      ["setMarked", [2], ["marked", 2], () => {}],
+      ["clearVoteHistory", [], ["clearVoteHistory", null], () => {}],
+      ["swapPlayer", [[0, 1]], ["swap", [0, 1]], () => {}],
+      ["movePlayer", [[0, 1]], ["move", [0, 1]], () => {}],
+      ["removePlayer", [1], ["remove", 1], () => {}],
+    ])("%s is sent by the host", (method, args, sent, setup) => {
+      const { session, socket } = startConnected((store) => {
+        addPlayers(store, 3);
+        setup(store);
+      });
+      session[method](...args);
+      expect(socket.sent).toEqual([sent]);
+    });
+
+    it.each([
+      ["setIsNight", []],
+      ["setVoteHistoryAllowed", []],
+      ["setVoteInProgress", []],
+      ["setVotingSpeed", [2000]],
+      ["setMarked", [2]],
+      ["clearVoteHistory", []],
+      ["swapPlayer", [[0, 1]]],
+      ["movePlayer", [[0, 1]]],
+      ["removePlayer", [1]],
+      ["lockVote", []],
+      ["nomination", [[0, 1]]],
+    ])("%s isn't sent by players", (method, args) => {
+      const { session, socket } = startConnected((store) => {
+        asPlayer(store);
+        addPlayers(store, 3);
+        store.commit("session/nomination", {
+          nomination: [0, 1],
+          lockedVote: 1,
+        });
+      });
+      session[method](...args);
+      expect(socket.sent).toEqual([]);
+    });
+
+    it("doesn't send an empty voting speed", () => {
+      const { session, socket } = startConnected();
+      session.setVotingSpeed(0);
+      expect(socket.sent).toEqual([]);
+    });
+  });
+
+  describe("voting", () => {
+    const nominate = (store, changes = {}) =>
+      store.commit("session/nomination", { nomination: [0, 1], ...changes });
+
+    describe("nominations sent by the host", () => {
+      it.each([
+        ["a nomination", [0, 1]],
+        ["a nomination wrapped in an object", { nomination: [0, 1] }],
+      ])("include the voting speed with %s", (_, payload) => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 3),
+        );
+        session.nomination(payload);
+        expect(socket.sent).toEqual([
+          ["votingSpeed", 3000],
+          ["nomination", [0, 1]],
+        ]);
+      });
+
+      it("announce the end of a nomination", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 3),
+        );
+        session.nomination();
+        expect(socket.sent).toEqual([
+          ["votingSpeed", 3000],
+          ["nomination", null],
+        ]);
+      });
+
+      it("aren't sent for seats that don't exist", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 3),
+        );
+        session.nomination([0, 3]);
+        session.nomination([3, 0]);
+        expect(socket.sent).toEqual([]);
+      });
+    });
+
+    describe("nominations received by a player", () => {
+      it("show the nomination", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 3);
+        });
+        socket.receive("nomination", [0, 1]);
+        expect(store.state.session.nomination).toEqual([0, 1]);
+      });
+
+      it("record a finished vote in the history when it ends", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 3);
+          nominate(store, { votes: [true, false, true], lockedVote: 4 });
+        });
+        socket.receive("nomination", null);
+        expect(store.state.session.nomination).toBe(false);
+        expect(store.state.session.voteHistory).toEqual([
+          expect.objectContaining({
+            nominator: "Player 0",
+            nominee: "Player 1",
+            votes: ["Player 0", "Player 2"],
+          }),
+        ]);
+      });
+
+      it("don't record a vote that didn't finish", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 3);
+          nominate(store, { votes: [true], lockedVote: 2 });
+        });
+        socket.receive("nomination", null);
+        expect(store.state.session.nomination).toBe(false);
+        expect(store.state.session.voteHistory).toEqual([]);
+      });
+    });
+
+    describe("votes sent", () => {
+      it("by a player, only for their own seat", () => {
+        const { session, socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 3);
+          store.commit("players/update", {
+            player: store.state.players.players[2],
+            property: "id",
+            value: "player1",
+          });
+          nominate(store, { votes: [true, false, true] });
+        });
+        session.vote([0]);
+        session.vote([2]);
+        expect(socket.sent).toEqual([["vote", [2, true, false]]]);
+      });
+
+      it("by the host, for any seat, marked as the host's", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 3);
+          nominate(store, { votes: [true, false, true] });
+        });
+        session.vote([1]);
+        expect(socket.sent).toEqual([["vote", [1, false, true]]]);
+      });
+    });
+
+    describe("votes received", () => {
+      // with 4 players and Player 1 nominated, hands are counted from Player 2: seats 2, 3, 0, then 1
+      const startVote = (lockedVote, setup = () => {}) =>
+        startConnected((store) => {
+          setup(store);
+          addPlayers(store, 4);
+          nominate(store, { votes: [], lockedVote });
+        }).socket;
+
+      const votes = () => store.state.session.votes;
+
+      it("count before the clock starts", () => {
+        startVote(0).receive("vote", [2, true, false]);
+        expect(votes()[2]).toBe(true);
+      });
+
+      it("count from players whose hand the clock hasn't passed", () => {
+        const socket = startVote(2);
+        socket.receive("vote", [3, true, false]);
+        socket.receive("vote", [1, true, false]);
+        expect(votes()[3]).toBe(true);
+        expect(votes()[1]).toBe(true);
+      });
+
+      it("don't count from players whose hand the clock has passed", () => {
+        const socket = startVote(3);
+        socket.receive("vote", [2, true, false]);
+        socket.receive("vote", [3, true, false]);
+        expect(votes()[2]).toBeUndefined();
+        expect(votes()[3]).toBeUndefined();
+      });
+
+      it("from the host always count", () => {
+        startVote(3, asPlayer).receive("vote", [2, true, true]);
+        expect(votes()[2]).toBe(true);
+      });
+
+      it("are ignored without a nomination", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("vote", [1, true, false]);
+        expect(store.state.session.votes).toEqual([]);
+      });
+    });
+
+    describe("locking votes", () => {
+      it("sends the host's count and the vote of the hand just locked", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 4);
+          nominate(store, {
+            votes: [false, false, false, true],
+            lockedVote: 3,
+          });
+        });
+        session.lockVote();
+        expect(socket.sent).toEqual([["lock", [3, true]]]);
+      });
+
+      it("moves a player's clock along", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 4);
+          nominate(store, { votes: [], lockedVote: 1 });
+        });
+        socket.receive("lock", [1]);
+        expect(store.state.session.lockedVote).toBe(1);
+        socket.receive("lock", [2, false]);
+        expect(store.state.session.lockedVote).toBe(2);
+      });
+
+      it("corrects a player's copy of the locked vote to the host's", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 4);
+          nominate(store, {
+            votes: [false, false, false, false],
+            lockedVote: 2,
+          });
+        });
+        socket.receive("lock", [3, true]);
+        expect(store.state.session.votes).toEqual([false, false, false, true]);
+      });
+
+      it("leaves a matching locked vote alone", () => {
+        const { socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 4);
+          nominate(store, {
+            votes: [false, false, false, true],
+            lockedVote: 2,
+          });
+        });
+        socket.receive("lock", [3, true]);
+        expect(committed("session/vote")).toEqual([]);
+      });
     });
   });
 });
