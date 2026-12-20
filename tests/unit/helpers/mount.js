@@ -24,6 +24,21 @@ let mutations = [];
 store.subscribe(({ type, payload }) => mutations.push({ type, payload }));
 
 /**
+ * Reset the app's store to its initial state, for tests that use the store without mounting a component.
+ * @param setupStore arranges store state without its mutations being recorded
+ * @returns {{store, mutations}} mutations lists every mutation committed after the reset
+ */
+export const resetStore = (setupStore = () => {}) => {
+  previous?.destroy();
+  previous = null;
+  localStorage.clear();
+  store.replaceState(structuredClone(initialState));
+  setupStore(store);
+  mutations = [];
+  return { store, mutations };
+};
+
+/**
  * Mount a component with the app's store, reset to its initial state, and <font-awesome-icon> stubbed.
  * @param component the component to mount
  * @param options @vue/test-utils mount options; stubs are merged with the default ones, and setupStore(store)
@@ -34,11 +49,7 @@ export const mountComponent = (
   component,
   { stubs = {}, setupStore = () => {}, ...options } = {},
 ) => {
-  previous?.destroy();
-  localStorage.clear();
-  store.replaceState(structuredClone(initialState));
-  setupStore(store);
-  mutations = [];
+  resetStore(setupStore);
   const wrapper = mount(component, {
     store,
     stubs: { "font-awesome-icon": IconStub, ...stubs },

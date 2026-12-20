@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mountComponent } from "./mount";
+import { mountComponent, resetStore } from "./mount";
 
 const StoreReader = {
   template: `<div>{{ $store.state.grimoire.isNight ? "night" : "day" }}</div>`,
@@ -89,5 +89,29 @@ describe("mountComponent", () => {
     });
     expect(wrapper.text()).toContain("stubbed child");
     expect(wrapper.find(".icon-stub").exists()).toBe(true);
+  });
+});
+
+describe("resetStore", () => {
+  it("resets the store and records mutations committed afterwards", () => {
+    resetStore().store.commit("toggleNight");
+    const { store, mutations } = resetStore();
+    expect(store.state.grimoire.isNight).toBe(false);
+    store.commit("toggleNight");
+    expect(mutations).toEqual([{ type: "toggleNight", payload: undefined }]);
+  });
+
+  it("arranges store state without recording its mutations", () => {
+    const { store, mutations } = resetStore((store) =>
+      store.commit("toggleNight"),
+    );
+    expect(store.state.grimoire.isNight).toBe(true);
+    expect(mutations).toEqual([]);
+  });
+
+  it("destroys a mounted component", () => {
+    const { wrapper } = mountComponent(StoreReader);
+    resetStore();
+    expect(wrapper.exists()).toBe(false);
   });
 });
