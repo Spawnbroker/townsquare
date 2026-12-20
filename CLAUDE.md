@@ -48,7 +48,7 @@ below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. How to 
 Vite only runs the tests; the app is built by Vue CLI (webpack). Under Vitest, webpack-style `require()` of an image
 in a template resolves to the image's file path, so components that load images (e.g. `Token.vue`, `Player.vue`)
 can be tested as they are. `LiveSession` is a named
-export of `src/store/socket.js` so tests can construct it with a fake store.
+export of `src/store/socket.js` so tests can construct it directly.
 
 ## Architecture
 
@@ -107,7 +107,9 @@ refactors.
 - Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded. `tests/unit/setup.js` replaces the store's live session plugin with one that does nothing, so
   committing `session/setSessionId` in a test doesn't try to connect.
 - Store modules: commit mutations and check the resulting state and getters.
-- `LiveSession`: check the messages it sends and the commits that incoming messages cause.
+- `LiveSession`: check the messages it sends and the commits that incoming messages cause. Drive it through the fake
+  WebSocket in its spec (open, deliver messages, close) and use the real store, reset with `resetStore` from the mount
+  helper, rather than calling its private methods or setting its private state.
 - Server: talk to it over real connections and HTTP requests, and check what clients receive.
 - Don't fix random results (e.g. mock `Math.random`) to force particular picks. Check what holds for any outcome
   (counts, which set the picks come from), and when a test needs a particular state, create it the way a user would.
