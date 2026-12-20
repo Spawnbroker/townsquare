@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import { afterEach } from "vitest";
 import store from "../../../src/store";
 
 // Stands in for <font-awesome-icon>: passes its listeners on, like the real one, and puts the icon's name in
@@ -18,8 +19,18 @@ const IconStub = {
 // The app's store is a single shared instance, so each mount resets it to a copy of its initial state.
 const initialState = structuredClone(store.state);
 
-// a component left mounted would re-render against the reset store, so each mount destroys the previous one
+// A component left mounted would re-render against the reset store, so it is destroyed after each test. Destroying
+// it also rethrows any error the component hit (@vue/test-utils holds them until then), so the test that caused the
+// error fails. Forgetting the component before destroying it means the error is reported once, not again by every
+// later test.
 let previous = null;
+const destroyPrevious = () => {
+  const wrapper = previous;
+  previous = null;
+  wrapper?.destroy();
+};
+afterEach(destroyPrevious);
+
 let mutations = [];
 store.subscribe(({ type, payload }) => mutations.push({ type, payload }));
 
@@ -29,8 +40,7 @@ store.subscribe(({ type, payload }) => mutations.push({ type, payload }));
  * @returns {{store, mutations}} mutations lists every mutation committed after the reset
  */
 export const resetStore = (setupStore = () => {}) => {
-  previous?.destroy();
-  previous = null;
+  destroyPrevious();
   localStorage.clear();
   store.replaceState(structuredClone(initialState));
   setupStore(store);
