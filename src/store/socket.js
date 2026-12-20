@@ -569,16 +569,6 @@ export class LiveSession {
           delete this._pings[player];
         }
       }
-      // remove claimed seats from players that are no longer connected
-      this._store.state.players.players.forEach((player) => {
-        if (player.id && !this._players[player.id]) {
-          this._store.commit("players/update", {
-            player,
-            property: "id",
-            value: "",
-          });
-        }
-      });
       // store new player data
       if (playerIdOrCount) {
         this._players[playerIdOrCount] = now;
@@ -593,6 +583,16 @@ export class LiveSession {
           );
         }
       }
+      // remove claimed seats from players that are no longer connected
+      this._store.state.players.players.forEach((player) => {
+        if (player.id && !this._players[player.id]) {
+          this._store.commit("players/update", {
+            player,
+            property: "id",
+            value: "",
+          });
+        }
+      });
     } else if (latency) {
       // ping to ST
       this._store.commit("session/setPing", parseInt(latency, 10));
@@ -659,7 +659,7 @@ export class LiveSession {
       this._store.commit("players/update", { player, property, value });
     }
     // update player session list as if this was a ping
-    this._handlePing([true, value, 0]);
+    this._handlePing([value]);
   }
 
   /**

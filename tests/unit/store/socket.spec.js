@@ -851,4 +851,289 @@ describe("LiveSession", () => {
       });
     });
   });
+
+  describe("seats", () => {
+    const seatIds = () => store.state.players.players.map(({ id }) => id);
+
+    const claimSeat = (store, index, playerId) =>
+      store.commit("players/update", {
+        player: store.state.players.players[index],
+        property: "id",
+        value: playerId,
+      });
+
+    describe("claimed by a player", () => {
+      it.each([
+        ["an empty seat", 1, [1, "player1"]],
+        ["no seat, to leave theirs", -1, [-1, "player1"]],
+      ])("asks the host for %s", (_, seat, params) => {
+        const { session, socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 3);
+        });
+        session.claimSeat(seat);
+        expect(socket.sent).toEqual([["claim", params]]);
+      });
+
+      it("doesn't ask for a taken seat or one that doesn't exist", () => {
+        const { session, socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 2);
+          claimSeat(store, 0, "player2");
+        });
+        session.claimSeat(0);
+        session.claimSeat(2);
+        expect(socket.sent).toEqual([]);
+      });
+
+      it("isn't something the host does", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 2),
+        );
+        session.claimSeat(1);
+        expect(socket.sent).toEqual([]);
+      });
+    });
+
+    describe("claims received by the host", () => {
+      it("seat the player", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("claim", [1, "player2"]);
+        expect(seatIds()).toEqual(["", "player2", ""]);
+      });
+
+      it("move a player from their old seat", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("claim", [1, "player2"]);
+        socket.receive("claim", [2, "player2"]);
+        expect(seatIds()).toEqual(["", "", "player2"]);
+      });
+
+      it("free the seat of a player who leaves it", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("claim", [1, "player2"]);
+        socket.receive("claim", [-1, "player2"]);
+        expect(seatIds()).toEqual(["", "", ""]);
+      });
+
+      it("ignore seats that don't exist", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 2));
+        socket.receive("claim", [5, "player2"]);
+        expect(seatIds()).toEqual(["", ""]);
+      });
+
+      it("count the player as connected, once", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("claim", [1, "player2"]);
+        expect(store.state.session.playerCount).toBe(1);
+      });
+
+      it("are kept when they arrive before the player's first ping", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 3));
+        socket.receive("claim", [1, "player2"]);
+        expect(seatIds()).toEqual(["", "player2", ""]);
+        expect(store.state.session.playerCount).toBe(1);
+      });
+    });
+
+    it("claims aren't accepted by players", () => {
+      const { socket } = startConnected((store) => {
+        asPlayer(store);
+        addPlayers(store, 2);
+      });
+      socket.receive("claim", [1, "player2"]);
+      expect(mutations).toEqual([]);
+    });
+
+    describe("handing out characters", () => {
+      it("sends each seated player only their own character", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 3);
+          store.commit("players/update", {
+            player: store.state.players.players[0],
+            property: "role",
+            value: store.state.roles.get("imp"),
+          });
+          store.commit("players/update", {
+            player: store.state.players.players[2],
+            property: "role",
+            value: store.state.roles.get("empath"),
+          });
+        });
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("ping", ["player4", 50]);
+        socket.receive("claim", [0, "player2"]);
+        socket.receive("claim", [2, "player4"]);
+        socket.sent = [];
+        session.distributeRoles();
+        expect(socket.sent).toEqual([
+          [
+            "direct",
+            {
+              player2: ["player", { index: 0, property: "role", value: "imp" }],
+              player4: [
+                "player",
+                { index: 2, property: "role", value: "empath" },
+              ],
+            },
+          ],
+        ]);
+      });
+
+      it("sends nothing when nobody is seated", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 2),
+        );
+        session.distributeRoles();
+        expect(socket.sent).toEqual([]);
+      });
+
+      it("isn't something players can do", () => {
+        const { session, socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 2);
+          claimSeat(store, 0, "player1");
+        });
+        session.distributeRoles();
+        expect(socket.sent).toEqual([]);
+      });
+    });
+  });
+
+  describe("pings", () => {
+    describe("received by the host", () => {
+      it("count the connected players", () => {
+        const { socket } = startConnected();
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("ping", ["player3", 50]);
+        socket.receive("ping", ["player2", 50]);
+        expect(store.state.session.playerCount).toBe(2);
+      });
+
+      it("include the player count in the host's own pings", () => {
+        const { socket } = startConnected();
+        socket.receive("ping", ["player2", 50]);
+        socket.sent = [];
+        vi.advanceTimersByTime(30 * 1000);
+        expect(socket.sent).toEqual([["ping", [1, "latency"]]]);
+      });
+
+      it("show the average latency of the players", () => {
+        const { socket } = startConnected();
+        socket.receive("ping", ["player2", 40]);
+        socket.receive("ping", ["player3", 81]);
+        expect(store.state.session.ping).toBe(61);
+      });
+
+      it.each([0, -5, 30 * 1000, "latency"])(
+        "ignore a latency of %s",
+        (latency) => {
+          const { socket } = startConnected();
+          socket.receive("ping", ["player2", 40]);
+          socket.receive("ping", ["player3", latency]);
+          expect(store.state.session.ping).toBe(40);
+          expect(store.state.session.playerCount).toBe(2);
+        },
+      );
+
+      it("drop players who stop pinging, and free their seats", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 2));
+        socket.receive("ping", ["player2", 50]);
+        socket.receive("claim", [0, "player2"]);
+        vi.advanceTimersByTime(30 * 1000);
+        socket.receive("ping", ["player3", 50]);
+        vi.advanceTimersByTime(30 * 1000 + 1);
+        socket.receive("ping", ["player3", 50]);
+        expect(store.state.session.playerCount).toBe(1);
+        expect(store.state.players.players[0].id).toBe("");
+      });
+    });
+
+    describe("received by a player", () => {
+      it("show the latency to the host and the player count", () => {
+        const { socket } = startConnected(asPlayer);
+        socket.receive("ping", [4, 120]);
+        expect(store.state.session.ping).toBe(120);
+        expect(store.state.session.playerCount).toBe(4);
+      });
+
+      it("leave the latency alone when there is none", () => {
+        const { socket } = startConnected(asPlayer);
+        socket.receive("ping", [4, 120]);
+        socket.receive("ping", [4]);
+        expect(store.state.session.ping).toBe(120);
+      });
+    });
+  });
+
+  describe("pronouns", () => {
+    const pronouns = () =>
+      store.state.players.players.map(({ pronouns }) => pronouns);
+
+    it("can be sent for any seat by the host", () => {
+      const { session, socket } = startConnected((store) =>
+        addPlayers(store, 2),
+      );
+      session.sendPlayerPronouns({
+        player: store.state.players.players[1],
+        value: "they/them",
+      });
+      expect(socket.sent).toEqual([["pronouns", [1, "they/them"]]]);
+    });
+
+    it("can be sent by a player only for their own seat", () => {
+      const { session, socket } = startConnected((store) => {
+        asPlayer(store);
+        addPlayers(store, 2);
+        store.commit("players/update", {
+          player: store.state.players.players[0],
+          property: "id",
+          value: "player1",
+        });
+      });
+      const [own, other] = store.state.players.players;
+      session.sendPlayerPronouns({ player: other, value: "he/him" });
+      session.sendPlayerPronouns({ player: own, value: "she/her" });
+      expect(socket.sent).toEqual([["pronouns", [0, "she/her"]]]);
+    });
+
+    it("aren't sent back out when they came from the session", () => {
+      const { session, socket } = startConnected((store) =>
+        addPlayers(store, 1),
+      );
+      session.sendPlayerPronouns({
+        player: store.state.players.players[0],
+        value: "they/them",
+        isFromSockets: true,
+      });
+      expect(socket.sent).toEqual([]);
+    });
+
+    it.each([
+      ["the host", () => {}],
+      ["a player", asPlayer],
+    ])("received by %s are applied, marked as from the session", (_, role) => {
+      const { socket } = startConnected((store) => {
+        role(store);
+        addPlayers(store, 2);
+      });
+      socket.receive("pronouns", [1, "they/them"]);
+      expect(pronouns()).toEqual(["", "they/them"]);
+      expect(committed("players/update")[0].payload).toMatchObject({
+        property: "pronouns",
+        value: "they/them",
+        isFromSockets: true,
+      });
+    });
+
+    it("for seats that don't exist are ignored", () => {
+      const { socket } = startConnected((store) => addPlayers(store, 1));
+      socket.receive("pronouns", [3, "they/them"]);
+      expect(pronouns()).toEqual([""]);
+    });
+  });
 });
