@@ -348,4 +348,507 @@ describe("LiveSession", () => {
       });
     });
   });
+
+  describe("game state", () => {
+    const setRole = (store, index, roleId) =>
+      store.commit("players/update", {
+        player: store.state.players.players[index],
+        property: "role",
+        value:
+          store.state.roles.get(roleId) ||
+          store.getters.rolesJSONbyId.get(roleId),
+      });
+
+    const updatePlayer = (store, index, property, value) =>
+      store.commit("players/update", {
+        player: store.state.players.players[index],
+        property,
+        value,
+      });
+
+    const customScript = (store) => {
+      store.commit("setCustomRoles", [
+        { id: "imp" },
+        {
+          id: "mycustom",
+          name: "My Custom",
+          ability: "Does things.",
+          team: "townsfolk",
+          reminders: ["Marked"],
+        },
+        {
+          id: "myfabled",
+          name: "My Fabled",
+          ability: "Watches.",
+          team: "fabled",
+        },
+      ]);
+      store.commit("setEdition", { id: "custom", name: "Mine" });
+    };
+
+    const sentGamestate = (socket) =>
+      socket.sent.find(([command]) => command === "gs")[1];
+
+    const players = () =>
+      store.state.players.players.map(
+        ({ name, id, isDead, isVoteless, pronouns, role }) => ({
+          name,
+          id,
+          isDead,
+          isVoteless,
+          pronouns,
+          role: role.id,
+        }),
+      );
+
+    const fullState = (changes) => ({
+      gamestate: [],
+      isNight: false,
+      isVoteHistoryAllowed: true,
+      nomination: false,
+      votingSpeed: 3000,
+      lockedVote: 0,
+      isVoteInProgress: false,
+      markedPlayer: -1,
+      fabled: [],
+      ...changes,
+    });
+
+    describe("sent by the host", () => {
+      it("answers a player who asks for it, directly", () => {
+        const { socket } = startConnected((store) => addPlayers(store, 1));
+        socket.receive("getGamestate", "player2");
+        expect(
+          socket.sent.map(([command, params]) => [
+            command,
+            Object.keys(params),
+          ]),
+        ).toEqual([
+          ["direct", ["player2"]],
+          ["direct", ["player2"]],
+        ]);
+        expect(socket.sent.map(([, params]) => params.player2[0])).toEqual([
+          "edition",
+          "gs",
+        ]);
+      });
+
+      it("includes each player's public details, but only travelers' characters", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 3);
+          setRole(store, 0, "imp");
+          setRole(store, 1, "thief");
+          updatePlayer(store, 1, "isDead", true);
+          updatePlayer(store, 2, "pronouns", "she/her");
+          updatePlayer(store, 2, "reminders", [{ role: "imp", name: "Dead" }]);
+        });
+        socket.receive("ping", ["player3", 50]);
+        socket.receive("claim", [2, "player3"]);
+        session.sendGamestate();
+        expect(sentGamestate(socket).gamestate).toEqual([
+          {
+            name: "Player 0",
+            id: "",
+            isDead: false,
+            isVoteless: false,
+            pronouns: "",
+          },
+          {
+            name: "Player 1",
+            id: "",
+            isDead: true,
+            isVoteless: false,
+            pronouns: "",
+            roleId: "thief",
+          },
+          {
+            name: "Player 2",
+            id: "player3",
+            isDead: false,
+            isVoteless: false,
+            pronouns: "she/her",
+          },
+        ]);
+      });
+
+      it("includes the state of the day, nominations and fabled", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 3);
+          store.commit("toggleNight", true);
+          store.commit("session/setVoteHistoryAllowed", false);
+          store.commit("session/setMarkedPlayer", 2);
+          store.commit("players/setFabled", {
+            fabled: [store.state.fabled.get("angel")],
+          });
+        });
+        session.sendGamestate();
+        expect(sentGamestate(socket)).toEqual({
+          gamestate: expect.any(Array),
+          isNight: true,
+          isVoteHistoryAllowed: false,
+          nomination: false,
+          votingSpeed: 3000,
+          lockedVote: 0,
+          isVoteInProgress: false,
+          markedPlayer: 2,
+          fabled: [{ id: "angel" }],
+        });
+      });
+
+      it("includes the votes during a nomination", () => {
+        const { session, socket } = startConnected((store) => {
+          addPlayers(store, 3);
+          store.commit("session/nomination", {
+            nomination: [0, 1],
+            votes: [true, false, true],
+            lockedVote: 2,
+            isVoteInProgress: true,
+          });
+        });
+        session.sendGamestate();
+        expect(sentGamestate(socket)).toMatchObject({
+          nomination: [0, 1],
+          votes: [true, false, true],
+          lockedVote: 2,
+          isVoteInProgress: true,
+        });
+      });
+
+      it("can send only the players", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 1),
+        );
+        session.sendGamestate("", true);
+        expect(socket.sent).toEqual([
+          [
+            "gs",
+            {
+              gamestate: [expect.objectContaining({ name: "Player 0" })],
+              isLightweight: true,
+            },
+          ],
+        ]);
+      });
+
+      it("sends an official edition by its id", () => {
+        const { session, socket } = startConnected((store) =>
+          store.commit("setEdition", { id: "bmr" }),
+        );
+        session.sendEdition();
+        expect(socket.sent).toEqual([["edition", { edition: { id: "bmr" } }]]);
+      });
+
+      it("sends a custom script with its characters, which players can load", () => {
+        const { session, socket } = startConnected(customScript);
+        session.sendEdition();
+        const [[command, { edition, roles }]] = socket.sent;
+        expect(command).toBe("edition");
+        expect(edition).toMatchObject({ id: "custom", name: "Mine" });
+        expect(roles).toContainEqual({ id: "imp" });
+
+        const player = startConnected(asPlayer);
+        player.socket.receive("edition", { edition, roles });
+        expect(store.state.roles.get("mycustom")).toMatchObject({
+          name: "My Custom",
+          ability: "Does things.",
+          reminders: ["Marked"],
+        });
+        expect(store.state.roles.get("imp").name).toBe("Imp");
+      });
+
+      it("sends official fabled by id and custom fabled in full", () => {
+        const { session, socket } = startConnected((store) => {
+          customScript(store);
+          store.commit("players/setFabled", {
+            fabled: [
+              store.state.fabled.get("angel"),
+              store.state.fabled.get("myfabled"),
+            ],
+          });
+        });
+        session.sendFabled();
+        expect(socket.sent).toEqual([
+          [
+            "fabled",
+            [
+              { id: "angel" },
+              expect.objectContaining({ id: "myfabled", name: "My Fabled" }),
+            ],
+          ],
+        ]);
+      });
+
+      it("sends player changes by seat, but never reminders", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 2),
+        );
+        const player = store.state.players.players[1];
+        session.sendPlayer({ player, property: "isDead", value: true });
+        session.sendPlayer({ player, property: "reminders", value: [] });
+        expect(socket.sent).toEqual([
+          ["player", { index: 1, property: "isDead", value: true }],
+        ]);
+      });
+
+      it("sends only travelers' characters, and when someone stops being one", () => {
+        const { session, socket } = startConnected((store) =>
+          addPlayers(store, 1),
+        );
+        const player = store.state.players.players[0];
+        const role = (id) =>
+          store.state.roles.get(id) || store.getters.rolesJSONbyId.get(id);
+        session.sendPlayer({ player, property: "role", value: role("imp") });
+        session.sendPlayer({ player, property: "role", value: role("thief") });
+        session.sendPlayer({ player, property: "role", value: role("imp") });
+        session.sendPlayer({ player, property: "role", value: role("imp") });
+        expect(socket.sent).toEqual([
+          ["player", { index: 0, property: "role", value: "thief" }],
+          ["player", { index: 0, property: "role", value: "" }],
+        ]);
+      });
+
+      it("is never sent by players", () => {
+        const { session, socket } = startConnected((store) => {
+          asPlayer(store);
+          addPlayers(store, 1);
+          customScript(store);
+        });
+        socket.receive("getGamestate", "player2");
+        session.sendGamestate();
+        session.sendEdition();
+        session.sendFabled();
+        session.sendPlayer({
+          player: store.state.players.players[0],
+          property: "isDead",
+          value: true,
+        });
+        expect(socket.sent).toEqual([]);
+      });
+    });
+
+    describe("received by a player", () => {
+      const startPlayer = (setup = () => {}) =>
+        startConnected((store) => {
+          asPlayer(store);
+          setup(store);
+        }).socket;
+
+      const player = (name, changes = {}) => ({
+        name,
+        id: "",
+        isDead: false,
+        isVoteless: false,
+        pronouns: "",
+        ...changes,
+      });
+
+      it("adds the host's players and their details", () => {
+        startPlayer().receive(
+          "gs",
+          fullState({
+            gamestate: [
+              player("Alice", { id: "player1", pronouns: "she/her" }),
+              player("Bob", { isDead: true, isVoteless: true }),
+            ],
+          }),
+        );
+        expect(players()).toEqual([
+          {
+            name: "Alice",
+            id: "player1",
+            isDead: false,
+            isVoteless: false,
+            pronouns: "she/her",
+            role: undefined,
+          },
+          {
+            name: "Bob",
+            id: "",
+            isDead: true,
+            isVoteless: true,
+            pronouns: "",
+            role: undefined,
+          },
+        ]);
+      });
+
+      it("removes players the host no longer has", () => {
+        startPlayer((store) => addPlayers(store, 3)).receive(
+          "gs",
+          fullState({ gamestate: [player("Alice")] }),
+        );
+        expect(players().map(({ name }) => name)).toEqual(["Alice"]);
+      });
+
+      it("keeps the characters a player noted for others", () => {
+        startPlayer((store) => {
+          addPlayers(store, 1);
+          setRole(store, 0, "empath");
+        }).receive("gs", fullState({ gamestate: [player("Player 0")] }));
+        expect(players()[0].role).toBe("empath");
+      });
+
+      it("shows travelers, including ones from other editions", () => {
+        startPlayer().receive(
+          "gs",
+          fullState({
+            gamestate: [
+              player("Alice", { roleId: "thief" }),
+              player("Bob", { roleId: "bishop" }),
+              player("Carol", { roleId: "nonsense" }),
+            ],
+          }),
+        );
+        expect(players().map(({ role }) => role)).toEqual([
+          "thief",
+          "bishop",
+          undefined,
+        ]);
+      });
+
+      it("removes the character of someone who is no longer a traveler", () => {
+        startPlayer((store) => {
+          addPlayers(store, 1);
+          setRole(store, 0, "thief");
+        }).receive("gs", fullState({ gamestate: [player("Player 0")] }));
+        expect(store.state.players.players[0].role).toEqual({});
+      });
+
+      it("takes on the state of the day, nominations and fabled", () => {
+        startPlayer().receive(
+          "gs",
+          fullState({
+            gamestate: [player("Alice"), player("Bob"), player("Carol")],
+            isNight: true,
+            isVoteHistoryAllowed: false,
+            nomination: [0, 1],
+            votes: [true, false, true],
+            votingSpeed: 2000,
+            lockedVote: 2,
+            isVoteInProgress: true,
+            markedPlayer: 1,
+            fabled: [
+              { id: "angel" },
+              { id: "myfabled", name: "My Fabled", isCustom: true },
+            ],
+          }),
+        );
+        const { session, grimoire } = store.state;
+        expect(grimoire.isNight).toBe(true);
+        expect(session).toMatchObject({
+          isVoteHistoryAllowed: false,
+          nomination: [0, 1],
+          votes: [true, false, true],
+          votingSpeed: 2000,
+          lockedVote: 2,
+          isVoteInProgress: true,
+          markedPlayer: 1,
+        });
+        expect(store.state.players.fabled).toEqual([
+          store.state.fabled.get("angel"),
+          { id: "myfabled", name: "My Fabled", isCustom: true },
+        ]);
+      });
+
+      it("leaves everything but the players alone for a players-only update", () => {
+        startPlayer((store) => store.commit("toggleNight", true)).receive(
+          "gs",
+          { gamestate: [player("Alice")], isLightweight: true },
+        );
+        expect(players().map(({ name }) => name)).toEqual(["Alice"]);
+        expect(store.state.grimoire.isNight).toBe(true);
+      });
+
+      it("switches to an official edition", () => {
+        startPlayer().receive("edition", { edition: { id: "snv" } });
+        expect(store.state.edition.id).toBe("snv");
+        expect(store.state.roles.has("vortox")).toBe(true);
+      });
+
+      it("leaves a session whose custom characters it can't find, and asks for the script", () => {
+        const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+        const socket = startPlayer();
+        socket.receive("edition", {
+          edition: { id: "custom", name: "Mine" },
+          roles: [{ id: "imp" }, { id: "unknownthing" }],
+        });
+        expect(alert).toHaveBeenCalledWith(
+          expect.stringContaining("Missing roles: unknownthing"),
+        );
+        expect(socket.closedWith).toBe(1000);
+        expect(store.state.modals.edition).toBe(true);
+      });
+
+      it("takes on the fabled in play", () => {
+        startPlayer().receive("fabled", [
+          { id: "angel" },
+          { id: "myfabled", name: "My Fabled", isCustom: true },
+        ]);
+        expect(store.state.players.fabled.map(({ id }) => id)).toEqual([
+          "angel",
+          "myfabled",
+        ]);
+        expect(store.state.players.fabled[0].name).toBe("Angel");
+      });
+
+      it("applies player changes by seat", () => {
+        startPlayer((store) => addPlayers(store, 2)).receive("player", {
+          index: 1,
+          property: "isDead",
+          value: true,
+        });
+        expect(players().map(({ isDead }) => isDead)).toEqual([false, true]);
+      });
+
+      it("ignores changes to seats that don't exist", () => {
+        startPlayer((store) => addPlayers(store, 1)).receive("player", {
+          index: 4,
+          property: "isDead",
+          value: true,
+        });
+        expect(mutations).toEqual([]);
+      });
+
+      it("shows a character the host sends, from any edition", () => {
+        const socket = startPlayer((store) => addPlayers(store, 3));
+        socket.receive("player", { index: 0, property: "role", value: "imp" });
+        socket.receive("player", {
+          index: 1,
+          property: "role",
+          value: "bishop",
+        });
+        socket.receive("player", {
+          index: 2,
+          property: "role",
+          value: "nonsense",
+        });
+        expect(players().map(({ role }) => role)).toEqual([
+          "imp",
+          "bishop",
+          undefined,
+        ]);
+      });
+
+      it("clears the character of someone who stops being a traveler", () => {
+        startPlayer((store) => {
+          addPlayers(store, 1);
+          setRole(store, 0, "thief");
+        }).receive("player", { index: 0, property: "role", value: "" });
+        expect(store.state.players.players[0].role).toEqual({});
+      });
+    });
+
+    describe("received by the host", () => {
+      it.each([
+        ["gs", fullState({ gamestate: [] })],
+        ["edition", { edition: { id: "bmr" } }],
+        ["fabled", [{ id: "angel" }]],
+        ["player", { index: 0, property: "isDead", value: true }],
+      ])("ignores %s messages from players", (command, params) => {
+        const { socket } = startConnected((store) => addPlayers(store, 1));
+        socket.receive(command, params);
+        expect(mutations).toEqual([]);
+      });
+    });
+  });
 });
