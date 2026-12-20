@@ -29,15 +29,15 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
                   : require(
                       '../../assets/icons/' +
                         (role.imageAlt || role.id) +
                         '.png',
-                    )
-              })`,
+                    ),
+              ),
             }"
           ></span>
           <div class="role">
@@ -62,17 +62,17 @@
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${require(
-                '../../assets/icons/' + jinx.first.id + '.png',
-              )})`,
+              backgroundImage: cssImageUrl(
+                require('../../assets/icons/' + jinx.first.id + '.png'),
+              ),
             }"
           ></span>
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${require(
-                '../../assets/icons/' + jinx.second.id + '.png',
-              )})`,
+              backgroundImage: cssImageUrl(
+                require('../../assets/icons/' + jinx.second.id + '.png'),
+              ),
             }"
           ></span>
           <div class="role">
@@ -92,6 +92,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 export default {
   components: {
@@ -146,6 +147,7 @@ export default {
     ...mapState("players", ["players"]),
   },
   methods: {
+    cssImageUrl,
     ...mapMutations(["toggleModal"]),
   },
 };

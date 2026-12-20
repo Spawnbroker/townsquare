@@ -41,15 +41,15 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
                   : require(
                       '../../assets/icons/' +
                         (role.imageAlt || role.id) +
                         '.png',
-                    )
-              })`,
+                    ),
+              ),
             }"
           ></span>
           <span class="reminder" v-if="role.firstNightReminder">
@@ -68,15 +68,15 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
                   : require(
                       '../../assets/icons/' +
                         (role.imageAlt || role.id) +
                         '.png',
-                    )
-              })`,
+                    ),
+              ),
             }"
           ></span>
           <span class="name">
@@ -105,6 +105,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 export default {
   components: {
@@ -173,6 +174,7 @@ export default {
     ...mapState("players", ["players", "fabled"]),
   },
   methods: {
+    cssImageUrl,
     ...mapMutations(["toggleModal"]),
   },
 };

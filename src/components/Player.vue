@@ -183,15 +183,15 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
+            backgroundImage: cssImageUrl(
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
                 : require(
                     '../assets/icons/' +
                       (reminder.imageAlt || reminder.role) +
                       '.png',
-                  )
-            })`,
+                  ),
+            ),
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -207,6 +207,7 @@
 <script>
 import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
   components: {
@@ -253,6 +254,7 @@ export default {
     };
   },
   methods: {
+    cssImageUrl,
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;

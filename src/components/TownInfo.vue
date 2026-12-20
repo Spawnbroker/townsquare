@@ -4,11 +4,11 @@
       class="edition"
       :class="['edition-' + edition.id]"
       :style="{
-        backgroundImage: `url(${
+        backgroundImage: cssImageUrl(
           edition.logo && grimoire.isImageOptIn
             ? edition.logo
-            : require('../assets/editions/' + edition.id + '.png')
-        })`,
+            : require('../assets/editions/' + edition.id + '.png'),
+        ),
       }"
     ></li>
     <li v-if="players.length - teams.traveler < 5">Please add more players!</li>
@@ -72,8 +72,12 @@
 <script>
 import gameJSON from "./../game";
 import { mapState } from "vuex";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
+  methods: {
+    cssImageUrl,
+  },
   computed: {
     teams: function () {
       const { players } = this.$store.state.players;

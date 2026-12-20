@@ -15,15 +15,15 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
+            backgroundImage: cssImageUrl(
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
                 : require(
                     '../../assets/icons/' +
                       (reminder.imageAlt || reminder.role) +
                       '.png',
-                  )
-            })`,
+                  ),
+            ),
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -35,6 +35,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 /**
  * Helper function that maps a reminder name with a role-based object that provides necessary visual data.
@@ -95,6 +96,7 @@ export default {
     ...mapState("players", ["players"]),
   },
   methods: {
+    cssImageUrl,
     addReminder(reminder) {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;

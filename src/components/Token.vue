@@ -4,11 +4,11 @@
       class="icon"
       v-if="role.id"
       :style="{
-        backgroundImage: `url(${
+        backgroundImage: cssImageUrl(
           role.image && grimoire.isImageOptIn
             ? role.image
-            : require('../assets/icons/' + (role.imageAlt || role.id) + '.png')
-        })`,
+            : require('../assets/icons/' + (role.imageAlt || role.id) + '.png'),
+        ),
       }"
     ></span>
     <span
@@ -48,6 +48,7 @@
 
 <script>
 import { mapState } from "vuex";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
   name: "Token",
@@ -73,6 +74,7 @@ export default {
     nameToFontSize: (name) => (name && name.length > 10 ? "90%" : "110%"),
   },
   methods: {
+    cssImageUrl,
     setRole() {
       this.$emit("set-role");
     },
