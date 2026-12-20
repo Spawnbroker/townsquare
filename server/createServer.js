@@ -160,6 +160,8 @@ function createServer({
     ws.on("pong", heartbeat);
     // handle message
     ws.on("message", function incoming(data) {
+      // messages still arriving after the relay closed the connection (e.g. for spam) are dropped
+      if (ws.readyState !== WebSocket.OPEN) return;
       metrics.messages_incoming.inc();
       // check rate limit (max 5msg/second)
       ws.counter++;
