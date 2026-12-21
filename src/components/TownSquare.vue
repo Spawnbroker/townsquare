@@ -24,6 +24,17 @@
     </ul>
 
     <div
+      v-if="!session.isSpectator && !session.nomination && players[nominate]"
+      class="nomination-prompt"
+    >
+      <p>
+        <strong>{{ players[nominate].name }}</strong> is nominating. Choose a
+        player.
+      </p>
+      <button type="button" class="button demon" @click="cancel">Cancel</button>
+    </div>
+
+    <div
       class="bluffs"
       v-if="players.length"
       ref="bluffs"
@@ -237,8 +248,9 @@ export default {
     nominatePlayer(from, to) {
       if (this.session.isSpectator || this.session.lockedVote) return;
       if (to === undefined) {
+        const alreadyNominating = this.nominate === from;
         this.cancel();
-        if (from !== this.nominate) {
+        if (!alreadyNominating) {
           this.nominate = from;
         }
       } else {
@@ -268,6 +280,21 @@ export default {
   align-items: center;
   align-content: center;
   justify-content: center;
+}
+
+.nomination-prompt {
+  position: absolute;
+  z-index: 20;
+  max-width: min(14rem, 40%);
+  padding: 0.5em 0.75em;
+  border-radius: 10px;
+  background: #171513;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
 }
 
 .circle {
