@@ -8,9 +8,7 @@
           class="edition"
           :class="['edition-' + edition.id]"
           :style="{
-            backgroundImage: `url(${require(
-              '../../assets/editions/' + edition.id + '.png',
-            )})`,
+            backgroundImage: `url(${editionUrl(edition.id)})`,
           }"
           :key="edition.id"
           @click="setEdition(edition)"
@@ -21,7 +19,7 @@
           class="edition edition-custom"
           @click="isCustom = true"
           :style="{
-            backgroundImage: `url(${require('../../assets/editions/custom.png')})`,
+            backgroundImage: `url(${editionUrl('custom')})`,
           }"
         >
           Custom Script / Characters
@@ -84,6 +82,7 @@
 import editionJSON from "../../editions";
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal";
+import { editionUrl } from "../../images";
 
 export default {
   components: {
@@ -123,6 +122,7 @@ export default {
   },
   computed: mapState(["modals"]),
   methods: {
+    editionUrl,
     openUpload() {
       this.$refs.upload.click();
     },

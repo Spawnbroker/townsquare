@@ -1,11 +1,11 @@
 /**
  * Read the live session server URL from the build environment.
- * Vue CLI fills process.env from the .env files at build time (.env.development, .env.production).
+ * Vite fills import.meta.env from the .env files at build time (.env.development, .env.production).
  * @param env environment variables
  * @returns the URL with a trailing slash, or "" when it is not configured
  */
-export const getServerUrl = (env = process.env) => {
-  const url = (env.VUE_APP_WSS_URL || "").trim();
+export const getServerUrl = (env = import.meta.env) => {
+  const url = (env.VITE_WSS_URL || "").trim();
   if (!url) return "";
   return url.endsWith("/") ? url : url + "/";
 };
@@ -36,7 +36,7 @@ export class LiveSession {
   _open(channel) {
     this.disconnect();
     if (!this._wss) {
-      console.error("Live sessions are not configured: set VUE_APP_WSS_URL");
+      console.error("Live sessions are not configured: set VITE_WSS_URL");
       this._store.commit("session/setSessionId", "");
       return;
     }

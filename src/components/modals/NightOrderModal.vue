@@ -44,11 +44,7 @@
               backgroundImage: `url(${
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png',
-                    )
+                  : iconUrl(role.imageAlt || role.id)
               })`,
             }"
           ></span>
@@ -71,11 +67,7 @@
               backgroundImage: `url(${
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png',
-                    )
+                  : iconUrl(role.imageAlt || role.id)
               })`,
             }"
           ></span>
@@ -105,6 +97,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import { iconUrl } from "../../images";
 
 export default {
   components: {
@@ -173,6 +166,7 @@ export default {
     ...mapState("players", ["players", "fabled"]),
   },
   methods: {
+    iconUrl,
     ...mapMutations(["toggleModal"]),
   },
 };

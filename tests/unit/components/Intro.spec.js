@@ -4,6 +4,7 @@ import Intro from "../../../src/components/Intro.vue";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   delete window.navigator.userLanguage;
 });
 
@@ -21,6 +22,21 @@ describe("Intro", () => {
     expect(text(wrapper)).toContain(
       "Please add more players through the Menu on the top right or by pressing [A]. " +
         "You can also join a game session by pressing [J].",
+    );
+  });
+
+  it("shows the logo from the site's static files", () => {
+    const { wrapper } = mountComponent(Intro);
+    expect(wrapper.find("img.logo").attributes("src")).toBe(
+      "/static/apple-icon.png",
+    );
+  });
+
+  it("finds the logo when the site is served from a sub-path", () => {
+    vi.stubEnv("BASE_URL", "/townsquare/");
+    const { wrapper } = mountComponent(Intro);
+    expect(wrapper.find("img.logo").attributes("src")).toBe(
+      "/townsquare/static/apple-icon.png",
     );
   });
 
