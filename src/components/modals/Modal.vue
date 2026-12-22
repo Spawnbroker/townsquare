@@ -67,12 +67,7 @@ export default {
   flex-direction: column;
   max-height: 80%;
   max-width: 80%;
-
-  .vote-history &,
-  .night-reference &,
-  .characters & {
-    overflow-y: auto;
-  }
+  overflow-y: auto;
 
   .roles &,
   .characters & {

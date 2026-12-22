@@ -28,6 +28,27 @@ describe("Modal", () => {
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
+  it.each([
+    ["the character picker", ""],
+    ["Choose & Assign", "roles"],
+    ["the reference sheet", "characters"],
+    ["the night order", "night-reference"],
+    ["the fabled", "tokens"],
+    ["the reminders", "reminders"],
+  ])("scrolls content taller than the window, in %s", (name, dialog) => {
+    const parent = document.createElement("div");
+    parent.className = dialog;
+    document.body.appendChild(parent);
+    const { wrapper } = mountComponent(Modal, {
+      attachTo: parent.appendChild(document.createElement("div")),
+      slots: { default: "<p>Modal content</p>" },
+    });
+    expect(getComputedStyle(wrapper.find(".modal").element).overflowY).toBe(
+      "auto",
+    );
+    parent.remove();
+  });
+
   it("toggles the maximized layout", async () => {
     const wrapper = mountModal();
     const maximize = wrapper.findAll(".icon-stub").at(0);
