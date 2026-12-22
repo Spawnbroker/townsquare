@@ -456,10 +456,34 @@ describe("TownSquare", () => {
       expect(seat(wrapper, 1).classes()).not.toContain("nominate");
     });
 
+    it("cancels a pending nomination from the prompt without starting a vote", async () => {
+      const { wrapper, mutations } = mountTownSquare();
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      await trigger(wrapper, 1, "nominatePlayer");
+      const prompt = wrapper.find(".nomination-prompt");
+      expect(prompt.text()).toContain("Bob");
+      expect(prompt.find("button").text()).toBe("Cancel");
+
+      await prompt.find("button").trigger("click");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(mutations).toEqual([]);
+    });
+
+    it("cancels when the storyteller chooses Nomination on the same seat again", async () => {
+      const { wrapper, mutations } = mountTownSquare();
+      await trigger(wrapper, 1, "nominatePlayer");
+      await trigger(wrapper, 1, "nominatePlayer");
+      expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      expect(mutations).toEqual([]);
+    });
+
     it("does nothing for spectators", async () => {
       const { wrapper, mutations } = mountTownSquare({ spectator: true });
       await trigger(wrapper, 1, "nominatePlayer");
       expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
       expect(mutations).toEqual([]);
     });
   });
