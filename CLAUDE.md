@@ -9,7 +9,7 @@ continuation of [bra1n/townsquare](https://github.com/bra1n/townsquare) (GPL-3.0
 attribution in the README intact.
 
 Two parts:
-- **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vite. No router, no backend API.
+- **Frontend** (`src/`): Vue 3 single-page app with Vuex 4, built with Vite. No router, no backend API.
 - **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
   `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`),
@@ -46,7 +46,7 @@ never put secrets in them.
 Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
 
-Tests use Vitest with `@vue/test-utils` 1 and jsdom. `vite.config.js` configures both the build and the tests (its
+Tests use Vitest with `@vue/test-utils` 2 and jsdom. `vite.config.js` configures both the build and the tests (its
 `test` section). Where test files go is a rule (see Rules below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors
 `server/`. How to write them is under Writing tests. `LiveSession` is a named export of `src/store/socket.js` so tests
 can construct it directly.
@@ -86,7 +86,7 @@ Follow the existing style; match the surrounding file.
 - Formatting is Prettier 3 with its defaults (double quotes, semicolons, 2-space indent, trailing commas,
   parentheses around arrow-function parameters), enforced through ESLint. Run `npm run lint` to auto-format rather
   than formatting by hand.
-- Vue 2 Options API (`data`, `computed`, `methods`). Read state with `mapState` / `mapGetters`; change it with
+- Vue 3 Options API (`data`, `computed`, `methods`); declare the events a component emits in `emits`. Read state with `mapState` / `mapGetters`; change it with
   `this.$store.commit("module/mutation", payload)`. Most changes are direct mutations; actions are rare (e.g. `players/randomize`, `players/clearRoles`).
 - Simple setters use the `set(key)` / `toggle(key)` helper pattern in the store modules.
 - JSDoc comments (`@param`) on store and socket functions.
@@ -106,7 +106,7 @@ refactors.
 - Components: check what they render, which events they emit and which mutations they commit. Drive them the way a
   user would, by triggering clicks and input on rendered elements, and set them up through props, slots and the store.
   Don't read or set internal state, and don't call or spy on component methods.
-- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded. `tests/unit/setup.js` replaces the store's live session plugin with one that does nothing, so
+- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It mounts into the page with the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded. `tests/unit/setup.js` replaces the store's live session plugin with one that does nothing, so
   committing `session/setSessionId` in a test doesn't try to connect.
 - Store modules: commit mutations and check the resulting state and getters.
 - `LiveSession`: check the messages it sends and the commits that incoming messages cause. Drive it through the fake

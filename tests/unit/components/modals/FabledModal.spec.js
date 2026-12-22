@@ -21,7 +21,7 @@ const mountFabledModal = ({ open = true, inPlay = [] } = {}) =>
   });
 
 const offered = (wrapper) =>
-  wrapper.findAll(".tokens .token-stub").wrappers.map((t) => t.text());
+  wrapper.findAll(".tokens .token-stub").map((t) => t.text());
 
 const allFabledNames = (store) =>
   [...store.state.fabled.values()].map((role) => role.name);
@@ -68,7 +68,7 @@ describe("FabledModal", () => {
     const { wrapper, store, mutations } = mountFabledModal();
     const angel = wrapper
       .findAll(".tokens li")
-      .wrappers.find((li) => li.text() === "Angel");
+      .find((li) => li.text() === "Angel");
     await angel.trigger("click");
     expect(mutations).toEqual([
       {

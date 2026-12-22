@@ -33,10 +33,10 @@ const votesFor =
 const text = (wrapper) => wrapper.find(".overlay").text().replace(/\s+/g, " ");
 
 const buttons = (wrapper, group = ".button-group") =>
-  wrapper.findAll(`${group} .button`).wrappers.map((button) => button.text());
+  wrapper.findAll(`${group} .button`).map((button) => button.text());
 
 const button = (wrapper, label) =>
-  wrapper.findAll(".button").wrappers.find((b) => b.text() === label);
+  wrapper.findAll(".button").find((b) => b.text() === label);
 
 const click = async (wrapper, label) => {
   await button(wrapper, label).trigger("click");

@@ -20,7 +20,7 @@ const mountPlayer = ({
       setup(store, player);
     },
     // a getter, because the player only exists once setupStore has run
-    propsData: {
+    props: {
       get player() {
         return player;
       },
@@ -45,14 +45,14 @@ const openMenu = async (wrapper) => {
   await wrapper.find(".name").trigger("click");
   return wrapper
     .findAll(".menu > li")
-    .wrappers.map((item) => item.text().replace(/\s+/g, " "));
+    .map((item) => item.text().replace(/\s+/g, " "));
 };
 
 const clickMenuItem = async (wrapper, label) => {
   await wrapper.find(".name").trigger("click");
   const item = wrapper
     .findAll(".menu > li")
-    .wrappers.find((li) => li.text().includes(label));
+    .find((li) => li.text().includes(label));
   await item.trigger("click");
 };
 
@@ -172,7 +172,7 @@ describe("Player", () => {
 
     it("shows each reminder with its role's icon", () => {
       const { wrapper } = mountPlayer({ setup: withReminders });
-      const reminders = wrapper.findAll(".reminder:not(.add)").wrappers;
+      const reminders = wrapper.findAll(".reminder:not(.add)");
       expect(reminders.map((r) => r.find(".text").text())).toEqual([
         "Townsfolk",
         "Poisoned",

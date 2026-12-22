@@ -32,15 +32,14 @@ const addPlayer = (store, name, roleId) => {
 
 const heading = (wrapper) => wrapper.find("h3").text().replace(/\s+/g, " ");
 
-const teams = (wrapper) =>
-  wrapper.findAll(".team h4").wrappers.map((h4) => h4.text());
+const teams = (wrapper) => wrapper.findAll(".team h4").map((h4) => h4.text());
 
 const team = (wrapper, name) => wrapper.find(`.team.${name}`);
 
 const entries = (wrapper, teamName) =>
   team(wrapper, teamName)
     .findAll("li")
-    .wrappers.filter((li) => li.find(".name").exists());
+    .filter((li) => li.find(".name").exists());
 
 const entry = (wrapper, teamName, name) =>
   entries(wrapper, teamName).find((li) => li.find(".name").text() === name);
@@ -194,7 +193,7 @@ describe("ReferenceModal", () => {
       });
       const jinxes = wrapper
         .findAll(".jinxed li")
-        .wrappers.filter((li) => li.find(".name").exists());
+        .filter((li) => li.find(".name").exists());
       expect(jinxes.map((li) => li.find(".name").text())).toEqual([
         "Mathematician & Chambermaid",
         "Mathematician & Lunatic",
@@ -202,7 +201,7 @@ describe("ReferenceModal", () => {
       expect(jinxes[0].find(".ability").text()).toMatch(
         /^The Chambermaid can detect if the Mathematician will wake tonight/,
       );
-      const icons = jinxes[0].findAll(".icon").wrappers;
+      const icons = jinxes[0].findAll(".icon");
       expect(icons[0].attributes("style")).toContain("icons/mathematician.png");
       expect(icons[1].attributes("style")).toContain("icons/chambermaid.png");
     });

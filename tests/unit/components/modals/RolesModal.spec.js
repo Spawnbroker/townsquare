@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toRaw } from "vue";
 import { mountComponent } from "../../helpers/mount";
 import RolesModal from "../../../../src/components/modals/RolesModal.vue";
 
@@ -38,17 +39,16 @@ const counts = (wrapper) =>
   Object.fromEntries(
     wrapper
       .findAll(".count")
-      .wrappers.map((count) => [
+      .map((count) => [
         count.classes().find((c) => c !== "count"),
         count.text().replace(/\s+/g, " "),
       ]),
   );
 
 const selected = (wrapper) =>
-  wrapper.findAll("li.selected .token-stub").wrappers.map((t) => t.text());
+  wrapper.findAll("li.selected .token-stub").map((t) => t.text());
 
-const roleItems = (wrapper) =>
-  wrapper.findAll(".tokens li:not(.count)").wrappers;
+const roleItems = (wrapper) => wrapper.findAll(".tokens li:not(.count)");
 
 const isSelected = (item) => item.classes().includes("selected");
 
@@ -113,7 +113,7 @@ describe("RolesModal", () => {
       const { wrapper, store } = await mountRolesModal();
       const teams = wrapper
         .findAll(".tokens")
-        .wrappers.map((list) => list.find(".count").classes()[1]);
+        .map((list) => list.find(".count").classes()[1]);
       expect(teams).toEqual(["townsfolk", "outsider", "minion", "demon"]);
       const townsfolk = [...store.state.roles.values()]
         .filter((r) => r.team === "townsfolk")
@@ -123,7 +123,7 @@ describe("RolesModal", () => {
           .findAll(".tokens")
           .at(0)
           .findAll(".token-stub")
-          .wrappers.map((t) => t.text()),
+          .map((t) => t.text()),
       ).toEqual(townsfolk);
     });
 
@@ -228,7 +228,7 @@ describe("RolesModal", () => {
 
     it("leaves the script's characters unchanged", async () => {
       const { wrapper, store } = await mountRolesModal();
-      const before = structuredClone([...store.state.roles.values()]);
+      const before = structuredClone([...toRaw(store.state.roles).values()]);
       await firstUnselected(wrapper, "townsfolk").trigger("click");
       expect([...store.state.roles.values()]).toEqual(before);
     });

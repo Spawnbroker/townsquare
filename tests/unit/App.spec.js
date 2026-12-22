@@ -71,8 +71,37 @@ describe("App", () => {
         setup: (store) =>
           store.commit("session/nomination", { nomination: [0, 1] }),
       });
+      expect(wrapper.findComponent(Intro).exists()).toBe(false);
       expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
       expect(wrapper.findComponent(Vote).exists()).toBe(true);
+    });
+
+    // the panels share one transition, which can only hold one of them at a time
+    it("shows only the intro when a nomination outlives the players", () => {
+      const { wrapper } = mountApp({
+        setup: (store) =>
+          store.commit("session/nomination", { nomination: [0, 1] }),
+      });
+      expect(wrapper.findComponent(Intro).exists()).toBe(true);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
+      expect(wrapper.findComponent(Vote).exists()).toBe(false);
+    });
+
+    it("switches panels as players join and a nomination starts and ends", async () => {
+      const { wrapper, store } = mountApp();
+      store.commit("players/add", "Alice");
+      store.commit("players/add", "Bob");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(Intro).exists()).toBe(false);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(true);
+      store.commit("session/nomination", { nomination: [0, 1] });
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(Vote).exists()).toBe(true);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
+      store.commit("session/nomination");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(true);
+      expect(wrapper.findComponent(Vote).exists()).toBe(false);
     });
   });
 

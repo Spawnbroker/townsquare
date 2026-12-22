@@ -37,14 +37,10 @@ const spectator = (store) => store.commit("session/setSpectator", true);
 const rows = (wrapper) =>
   wrapper
     .findAll("tbody tr")
-    .wrappers.map((tr) =>
-      tr.findAll("td").wrappers.map((td) => td.text().replace(/\s+/g, " ")),
-    );
+    .map((tr) => tr.findAll("td").map((td) => td.text().replace(/\s+/g, " ")));
 
 const option = (wrapper, text) =>
-  wrapper
-    .findAll(".option")
-    .wrappers.find((element) => element.text() === text);
+  wrapper.findAll(".option").find((element) => element.text() === text);
 
 describe("VoteHistoryModal", () => {
   describe("visibility", () => {
@@ -67,9 +63,7 @@ describe("VoteHistoryModal", () => {
   describe("history", () => {
     it("is empty before any vote", () => {
       const { wrapper } = mountHistory();
-      expect(
-        wrapper.findAll("thead td").wrappers.map((td) => td.text()),
-      ).toEqual([
+      expect(wrapper.findAll("thead td").map((td) => td.text())).toEqual([
         "Time",
         "Nominator",
         "Nominee",
@@ -121,7 +115,7 @@ describe("VoteHistoryModal", () => {
       });
       const majorityIcons = wrapper
         .findAll("tbody tr")
-        .wrappers.map((tr) =>
+        .map((tr) =>
           tr.findAll("td").at(5).find(".icon-stub").attributes("data-icon"),
         );
       expect(majorityIcons).toEqual(["square-check", "square"]);
