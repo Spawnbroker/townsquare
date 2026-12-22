@@ -62,14 +62,31 @@ describe("roles.json", () => {
   });
 
   it.each(["firstNight", "otherNight"])(
-    "gives a %s reminder to every character that wakes then",
+    "gives a %s reminder to exactly the characters that wake then",
     (night) => {
-      const silent = rolesJSON
-        .filter((role) => role[night] && !role[`${night}Reminder`])
+      const mismatched = rolesJSON
+        .filter((role) => !role[night] !== !role[`${night}Reminder`])
         .map(({ id }) => id);
-      expect(silent).toEqual(night === "firstNight" ? ["magician"] : []);
+      expect(mismatched).toEqual([]);
     },
   );
+
+  it("writes night reminders as plain text, without the official markup", () => {
+    const reminders = rolesJSON
+      .flatMap((role) => [role.firstNightReminder, role.otherNightReminder])
+      .join("\n");
+    expect(reminders).not.toMatch(/:reminder:|\*/);
+    expect(reminders).not.toMatch(/[\u2018\u2019]/);
+    const monk = rolesJSON.find(({ id }) => id === "monk");
+    expect(monk.otherNightReminder).toBe(
+      "The Monk chooses a player. Place the reminder token.",
+    );
+  });
+
+  it("wakes Riot at night, after the Mathematician", () => {
+    const night = (id) => rolesJSON.find((role) => role.id === id).otherNight;
+    expect(night("riot")).toBeGreaterThan(night("mathematician"));
+  });
 
   it("wakes the Carousel characters in the official night order", () => {
     const order = (night) =>

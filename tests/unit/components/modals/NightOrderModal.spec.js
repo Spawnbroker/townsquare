@@ -146,7 +146,7 @@ describe("NightOrderModal", () => {
     it("shows each step's reminder", () => {
       const wrapper = mountNightOrder();
       expect(row(wrapper, "first", "Poisoner").find(".reminder").text()).toBe(
-        "The Poisoner points to a player. That player is poisoned.",
+        "The Poisoner chooses a player. Place the reminder token.",
       );
     });
   });
@@ -161,7 +161,7 @@ describe("NightOrderModal", () => {
     it("shows each step's reminder", () => {
       const wrapper = mountNightOrder();
       expect(row(wrapper, "other", "Imp").find(".reminder").text()).toMatch(
-        /^The Imp points to a player/,
+        /^The Imp chooses a player/,
       );
     });
   });
