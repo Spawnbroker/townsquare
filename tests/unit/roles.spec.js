@@ -18,6 +18,27 @@ describe("roles.json", () => {
     expect(missing).toEqual([]);
   });
 
+  it("uses the current wording of reworked characters", () => {
+    const ability = (id) => rolesJSON.find((role) => role.id === id).ability;
+    expect(ability("riot")).toMatch(/^On day 3, Minions become Riot/);
+    expect(ability("balloonist")).toMatch(
+      /a player of a different character type than last night/,
+    );
+    expect(ability("snitch")).toBe("Each Minion gets 3 bluffs.");
+    expect(ability("king")).toMatch(
+      /if the dead equal or outnumber the living/,
+    );
+  });
+
+  it("words abilities the way the official characters do", () => {
+    const abilities = rolesJSON.map(({ ability }) => ability).join("\n");
+    expect(abilities).not.toMatch(/neighbour/);
+    expect(abilities).not.toMatch(/[\u2018\u2019\u2212]/);
+    expect(rolesJSON.find(({ id }) => id === "fool").ability).toBe(
+      "The 1st time you die, you don't.",
+    );
+  });
+
   it.each(["firstNight", "otherNight"])(
     "gives a %s reminder to every character that wakes then",
     (night) => {
