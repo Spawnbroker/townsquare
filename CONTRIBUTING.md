@@ -112,19 +112,17 @@ installs its dependencies too. To add or update one of them, run `npm install <p
 
 Then host a session in one browser window and join it from another (a private window works).
 
-The server URL comes from the `VUE_APP_WSS_URL` environment variable: `.env.development` sets it for `npm run serve`,
+The server URL comes from the `VITE_WSS_URL` environment variable: `.env.development` sets it for `npm run serve`,
 `.env.production` for `npm run build`. To use a different server just for yourself, put the variable in
-`.env.development.local`, which git ignores. Don't put secrets in these files: `VUE_APP_*` values are built into the
+`.env.development.local`, which git ignores. Don't put secrets in these files: `VITE_*` values are built into the
 public site.
 
 ### Serving the site from a non-root path
 
 Builds are served from the web root (`/`), as on https://letsrerack.com/. To serve your own copy from a sub-path, such
-as a GitHub Pages project site at `<user>.github.io/townsquare/`, change `publicPath` in `vue.config.js`:
-```js
-module.exports = {
-  publicPath: process.env.NODE_ENV === "production" ? "/townsquare/" : "/",
-};
+as a GitHub Pages project site at `<user>.github.io/townsquare/`, pass Vite's `base` option to the build:
+```shell
+npm run build -- --base=/townsquare/
 ```
 
 ### Committing Changes
@@ -186,15 +184,13 @@ If a spec file already exists for the file you're changing, add your tests to it
 - **Components:** mount them with `@vue/test-utils` and stub globally registered components such as
   `font-awesome-icon` (see `Modal.spec.js`).
 
-Vite runs the tests, while the app itself is built with webpack. Some components (for example `Token.vue` and
-`Player.vue`) load images with webpack's `require()`, which Vite does not support, so testing them will need extra
-setup.
-
 ## Project Structure
 
 - **`dist`**: contains built files for distribution.
 
-- **`public`**: static assets and templates that don't need to be built dynamically.
+- **`index.html`**: the page Vite builds the site from; it loads `src/main.js`.
+
+- **`public`**: static files copied into the build unchanged, such as the site icons in `public/static`.
   
 - **`server`**: NodeJS code for the live session backend server.
 

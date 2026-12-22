@@ -7,7 +7,7 @@
         backgroundImage: `url(${
           role.image && grimoire.isImageOptIn
             ? role.image
-            : require('../assets/icons/' + (role.imageAlt || role.id) + '.png')
+            : iconUrl(role.imageAlt || role.id)
         })`,
       }"
     ></span>
@@ -48,6 +48,7 @@
 
 <script>
 import { mapState } from "vuex";
+import { iconUrl } from "../images";
 
 export default {
   name: "Token",
@@ -71,6 +72,7 @@ export default {
     ...mapState(["grimoire"]),
   },
   methods: {
+    iconUrl,
     setRole() {
       this.$emit("set-role");
     },

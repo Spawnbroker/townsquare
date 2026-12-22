@@ -18,11 +18,7 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require(
-                    '../../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png',
-                  )
+                : iconUrl(reminder.imageAlt || reminder.role)
             })`,
           }"
         ></span>
@@ -35,6 +31,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import { iconUrl } from "../../images";
 
 /**
  * Helper function that maps a reminder name with a role-based object that provides necessary visual data.
@@ -95,6 +92,7 @@ export default {
     ...mapState("players", ["players"]),
   },
   methods: {
+    iconUrl,
     addReminder(reminder) {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;

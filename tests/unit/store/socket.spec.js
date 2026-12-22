@@ -31,32 +31,32 @@ describe("getServerUrl", () => {
   });
 
   it("returns the configured URL", () => {
-    expect(getServerUrl({ VUE_APP_WSS_URL: "wss://example.test/" })).toBe(
+    expect(getServerUrl({ VITE_WSS_URL: "wss://example.test/" })).toBe(
       "wss://example.test/",
     );
   });
 
   it("adds a missing trailing slash", () => {
-    expect(getServerUrl({ VUE_APP_WSS_URL: "wss://example.test:8080" })).toBe(
+    expect(getServerUrl({ VITE_WSS_URL: "wss://example.test:8080" })).toBe(
       "wss://example.test:8080/",
     );
   });
 
   it("trims whitespace", () => {
-    expect(getServerUrl({ VUE_APP_WSS_URL: "  ws://localhost:8081/ " })).toBe(
+    expect(getServerUrl({ VITE_WSS_URL: "  ws://localhost:8081/ " })).toBe(
       "ws://localhost:8081/",
     );
   });
 
-  it.each([[{}], [{ VUE_APP_WSS_URL: "" }], [{ VUE_APP_WSS_URL: "   " }]])(
+  it.each([[{}], [{ VITE_WSS_URL: "" }], [{ VITE_WSS_URL: "   " }]])(
     "returns an empty string when no URL is configured (%o)",
     (env) => {
       expect(getServerUrl(env)).toBe("");
     },
   );
 
-  it("reads process.env by default", () => {
-    vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test");
+  it("reads import.meta.env by default", () => {
+    vi.stubEnv("VITE_WSS_URL", "ws://example.test");
     expect(getServerUrl()).toBe("ws://example.test/");
   });
 });
@@ -85,7 +85,7 @@ describe("LiveSession", () => {
 
   beforeEach(() => {
     useFakeWebSocket();
-    vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
+    vi.stubEnv("VITE_WSS_URL", "ws://example.test/");
     vi.useFakeTimers();
   });
 
@@ -149,7 +149,7 @@ describe("LiveSession", () => {
     });
 
     it("does not connect when no server URL is configured", () => {
-      vi.stubEnv("VUE_APP_WSS_URL", "");
+      vi.stubEnv("VITE_WSS_URL", "");
       vi.spyOn(console, "error").mockImplementation(() => {});
       start((store) => store.commit("session/setSessionId", "abc"));
       expect(opened).toEqual([]);
@@ -1445,7 +1445,7 @@ describe("default export (the store plugin)", () => {
 
   beforeEach(() => {
     useFakeWebSocket();
-    vi.stubEnv("VUE_APP_WSS_URL", "ws://example.test/");
+    vi.stubEnv("VITE_WSS_URL", "ws://example.test/");
     vi.useFakeTimers();
   });
 

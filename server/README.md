@@ -24,7 +24,7 @@ That runs it in HTTPS mode; see [Modes](#modes) for the environment variables th
 
 ### Our deployment
 
-The public site (https://letsrerack.com/) uses the server at `wss://live.letsrerack.com/`, set in `VUE_APP_WSS_URL` in
+The public site (https://letsrerack.com/) uses the server at `wss://live.letsrerack.com/`, set in `VITE_WSS_URL` in
 `.env.production` in the project root. Both run on [Render](https://render.com), with their settings in `render.yaml`
 in the project root. DNS for `letsrerack.com` is on Cloudflare, with every record set to **DNS only** so Render can
 issue the certificates: `@` and `www` point to the static site, `live` to `townsquare-live.onrender.com`.
@@ -130,7 +130,7 @@ NODE_ENV=development npm start
 
 This will open the backend server on `localhost:8081`. The frontend's
 development server (`npm run serve`) already connects to it: the URL is
-set by `VUE_APP_WSS_URL` in `.env.development` in the project root.
+set by `VITE_WSS_URL` in `.env.development` in the project root.
 
 ### Hosting platforms (Replit, Fly.io, Render, ...)
 
@@ -143,7 +143,7 @@ PORT=8080 npm start
 ```
 
 Set `PORT` to the port the platform forwards to (many platforms set it for you), and don't set
-`NODE_ENV=development`. Players then connect to `wss://<your-app-domain>/`: put that URL in `VUE_APP_WSS_URL` in
+`NODE_ENV=development`. Players then connect to `wss://<your-app-domain>/`: put that URL in `VITE_WSS_URL` in
 `.env.production` in the project root.
 
 On any platform:

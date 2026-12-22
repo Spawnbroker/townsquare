@@ -186,11 +186,7 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require(
-                    '../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png',
-                  )
+                : iconUrl(reminder.imageAlt || reminder.role)
             })`,
           }"
         ></span>
@@ -207,6 +203,7 @@
 <script>
 import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
+import { iconUrl } from "../images";
 
 export default {
   components: {
@@ -254,6 +251,7 @@ export default {
     };
   },
   methods: {
+    iconUrl,
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;

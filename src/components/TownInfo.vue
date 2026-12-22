@@ -7,7 +7,7 @@
         backgroundImage: `url(${
           edition.logo && grimoire.isImageOptIn
             ? edition.logo
-            : require('../assets/editions/' + edition.id + '.png')
+            : editionUrl(edition.id)
         })`,
       }"
     ></li>
@@ -73,6 +73,7 @@
 <script>
 import gameJSON from "./../game";
 import { mapState } from "vuex";
+import { editionUrl } from "../images";
 
 export default {
   computed: {
@@ -93,6 +94,9 @@ export default {
     },
     ...mapState(["edition", "grimoire"]),
     ...mapState("players", ["players"]),
+  },
+  methods: {
+    editionUrl,
   },
 };
 </script>
