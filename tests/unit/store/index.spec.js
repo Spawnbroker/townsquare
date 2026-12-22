@@ -63,9 +63,13 @@ describe("store", () => {
     it("knows the jinxes between characters, by cleaned-up ids", () => {
       const { store } = resetStore();
       expect(
-        store.state.jinxes.get("chambermaid").get("mathematician"),
-      ).toMatch(/^The Chambermaid learns if the Mathematician wakes tonight/);
-      expect(store.state.jinxes.get("pithag").has("heretic")).toBe(true);
+        store.state.jinxes.get("mathematician").get("chambermaid"),
+      ).toMatch(/^The Chambermaid can detect if the Mathematician will wake/);
+      expect(store.state.jinxes.get("heretic").has("pithag")).toBe(true);
+      expect(store.state.jinxes.get("alchemist").get("boffin")).toMatch(
+        /^If the Alchemist has the Boffin ability/,
+      );
+      expect(store.state.jinxes.get("summoner").has("kazali")).toBe(true);
     });
 
     it("starts in the day, showing the town square, with everything closed", () => {
@@ -207,6 +211,51 @@ describe("store", () => {
         store.getters.rolesJSONbyId.get("vortox"),
       );
       expect(store.state.roles.get("imp").name).toBe("Imp");
+    });
+
+    it("knows the characters released after the original editions by id", () => {
+      const ids = [
+        "steward",
+        "knight",
+        "shugenja",
+        "highpriestess",
+        "villageidiot",
+        "alsaahir",
+        "princess",
+        "banshee",
+        "hermit",
+        "ogre",
+        "plaguedoctor",
+        "hatter",
+        "zealot",
+        "harpy",
+        "wizard",
+        "xaan",
+        "wraith",
+        "summoner",
+        "vizier",
+        "organgrinder",
+        "boffin",
+        "yaggababble",
+        "ojo",
+        "kazali",
+        "lordoftyphon",
+      ];
+      const { store } = resetStore();
+      store.commit(
+        "setCustomRoles",
+        ids.map((id) => ({ id })),
+      );
+      expect(idsOf(store.state.roles).sort()).toEqual([...ids].sort());
+      expect(store.state.roles.get("knight")).toMatchObject({
+        name: "Knight",
+        team: "townsfolk",
+        ability: "You start knowing 2 players that are not the Demon.",
+      });
+      expect(store.state.roles.get("lordoftyphon").team).toBe("demon");
+      expect(
+        [...store.state.roles.values()].some(({ isCustom }) => isCustom),
+      ).toBe(false);
     });
 
     it("cleans up ids written in other ways", () => {
