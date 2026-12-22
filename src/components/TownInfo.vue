@@ -22,43 +22,44 @@
       </span>
       <span>
         {{ teams.alive }}
-        <font-awesome-icon class="alive" icon="heartbeat" />
+        <font-awesome-icon class="alive" icon="heart-pulse" />
       </span>
       <span>
-        {{ teams.votes }} <font-awesome-icon class="votes" icon="vote-yea" />
+        {{ teams.votes }}
+        <font-awesome-icon class="votes" icon="check-to-slot" />
       </span>
     </li>
     <li v-if="players.length - teams.traveler >= 5">
       <span>
         {{ teams.townsfolk }}
-        <font-awesome-icon class="townsfolk" icon="user-friends" />
+        <font-awesome-icon class="townsfolk" icon="user-group" />
       </span>
       <span>
         {{ teams.outsider }}
         <font-awesome-icon
           class="outsider"
-          :icon="teams.outsider > 1 ? 'user-friends' : 'user'"
+          :icon="teams.outsider > 1 ? 'user-group' : 'user'"
         />
       </span>
       <span>
         {{ teams.minion }}
         <font-awesome-icon
           class="minion"
-          :icon="teams.minion > 1 ? 'user-friends' : 'user'"
+          :icon="teams.minion > 1 ? 'user-group' : 'user'"
         />
       </span>
       <span>
         {{ teams.demon }}
         <font-awesome-icon
           class="demon"
-          :icon="teams.demon > 1 ? 'user-friends' : 'user'"
+          :icon="teams.demon > 1 ? 'user-group' : 'user'"
         />
       </span>
       <span v-if="teams.traveler">
         {{ teams.traveler }}
         <font-awesome-icon
           class="traveler"
-          :icon="teams.traveler > 1 ? 'user-friends' : 'user'"
+          :icon="teams.traveler > 1 ? 'user-group' : 'user'"
         />
       </span>
       <span v-if="grimoire.isNight">

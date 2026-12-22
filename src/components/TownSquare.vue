@@ -43,8 +43,8 @@
       <h3>
         <span v-if="session.isSpectator">Other characters</span>
         <span v-else>Demon bluffs</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleBluffs" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleBluffs" />
+        <font-awesome-icon icon="circle-xmark" @click.stop="toggleBluffs" />
+        <font-awesome-icon icon="circle-plus" @click.stop="toggleBluffs" />
       </h3>
       <ul>
         <li
@@ -60,8 +60,8 @@
     <div class="fabled" :class="{ closed: !isFabledOpen }" v-if="fabled.length">
       <h3>
         <span>Fabled</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleFabled" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleFabled" />
+        <font-awesome-icon icon="circle-xmark" @click.stop="toggleFabled" />
+        <font-awesome-icon icon="circle-plus" @click.stop="toggleFabled" />
       </h3>
       <ul>
         <li
@@ -356,6 +356,7 @@ export default {
           transform-origin: right center;
         }
         .fold-enter,
+        .fold-enter-from,
         .fold-leave-to {
           transform: perspective(200px) rotateY(-90deg);
         }
@@ -467,10 +468,10 @@ export default {
     svg {
       cursor: pointer;
       flex-grow: 0;
-      &.fa-times-circle {
+      &.fa-circle-xmark {
         margin-left: 1vh;
       }
-      &.fa-plus-circle {
+      &.fa-circle-plus {
         margin-left: 1vh;
         display: none;
       }
@@ -494,10 +495,10 @@ export default {
     }
   }
   &.closed {
-    svg.fa-times-circle {
+    svg.fa-circle-xmark {
       display: none;
     }
-    svg.fa-plus-circle {
+    svg.fa-circle-plus {
       display: block;
     }
     ul li {

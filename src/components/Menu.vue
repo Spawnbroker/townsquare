@@ -8,7 +8,7 @@
         session.voteHistory.length == 1 ? 'nomination' : 'nominations'
       }`"
     >
-      <font-awesome-icon icon="book-dead" />
+      <font-awesome-icon icon="book-skull" />
       {{ session.voteHistory.length }}
     </span>
     <span
@@ -23,21 +23,21 @@
         session.ping ? ' (' + session.ping + 'ms latency)' : ''
       }`"
     >
-      <font-awesome-icon icon="broadcast-tower" />
+      <font-awesome-icon icon="tower-broadcast" />
       {{ session.playerCount }}
     </span>
     <div class="menu" :class="{ open: grimoire.isMenuOpen }">
-      <font-awesome-icon icon="cog" @click="toggleMenu" />
+      <font-awesome-icon icon="gear" @click="toggleMenu" />
       <ul>
         <li class="tabs" :class="tab">
           <font-awesome-icon icon="book-open" @click="tab = 'grimoire'" />
-          <font-awesome-icon icon="broadcast-tower" @click="tab = 'session'" />
+          <font-awesome-icon icon="tower-broadcast" @click="tab = 'session'" />
           <font-awesome-icon
             icon="users"
             v-if="!session.isSpectator"
             @click="tab = 'players'"
           />
-          <font-awesome-icon icon="theater-masks" @click="tab = 'characters'" />
+          <font-awesome-icon icon="masks-theater" @click="tab = 'characters'" />
           <font-awesome-icon icon="question" @click="tab = 'help'" />
         </li>
 
@@ -60,7 +60,7 @@
               <font-awesome-icon
                 :icon="[
                   'fas',
-                  grimoire.isNightOrder ? 'check-square' : 'square',
+                  grimoire.isNightOrder ? 'square-check' : 'square',
                 ]"
               />
             </em>
@@ -70,12 +70,12 @@
             <em>
               <font-awesome-icon
                 @click="setZoom(grimoire.zoom - 1)"
-                icon="search-minus"
+                icon="magnifying-glass-minus"
               />
               {{ Math.round(100 + grimoire.zoom * 10) }}%
               <font-awesome-icon
                 @click="setZoom(grimoire.zoom + 1)"
-                icon="search-plus"
+                icon="magnifying-glass-plus"
               />
             </em>
           </li>
@@ -89,7 +89,7 @@
               ><font-awesome-icon
                 :icon="[
                   'fas',
-                  grimoire.isImageOptIn ? 'check-square' : 'square',
+                  grimoire.isImageOptIn ? 'square-check' : 'square',
                 ]"
             /></em>
           </li>
@@ -97,14 +97,17 @@
             Disable Animations
             <em
               ><font-awesome-icon
-                :icon="['fas', grimoire.isStatic ? 'check-square' : 'square']"
+                :icon="['fas', grimoire.isStatic ? 'square-check' : 'square']"
             /></em>
           </li>
           <li @click="toggleMuted">
             Mute Sounds
             <em
               ><font-awesome-icon
-                :icon="['fas', grimoire.isMuted ? 'volume-mute' : 'volume-up']"
+                :icon="[
+                  'fas',
+                  grimoire.isMuted ? 'volume-xmark' : 'volume-high',
+                ]"
             /></em>
           </li>
         </template>
@@ -130,7 +133,7 @@
             </li>
             <li v-if="!session.isSpectator" @click="distributeRoles">
               Send Characters
-              <em><font-awesome-icon icon="theater-masks" /></em>
+              <em><font-awesome-icon icon="masks-theater" /></em>
             </li>
             <li
               v-if="session.voteHistory.length || !session.isSpectator"
@@ -155,7 +158,7 @@
           </li>
           <li @click="clearPlayers" v-if="players.length">
             Remove all
-            <em><font-awesome-icon icon="trash-alt" /></em>
+            <em><font-awesome-icon icon="trash-can" /></em>
           </li>
         </template>
 
@@ -179,7 +182,7 @@
           </li>
           <li @click="clearRoles" v-if="players.length">
             Remove all
-            <em><font-awesome-icon icon="trash-alt" /></em>
+            <em><font-awesome-icon icon="trash-can" /></em>
           </li>
         </template>
 
@@ -482,8 +485,8 @@ export default {
         }
         &.grimoire .fa-book-open,
         &.players .fa-users,
-        &.characters .fa-theater-masks,
-        &.session .fa-broadcast-tower,
+        &.characters .fa-masks-theater,
+        &.session .fa-tower-broadcast,
         &.help .fa-question {
           background: linear-gradient(
             to bottom,

@@ -93,7 +93,7 @@ describe("RolesModal", () => {
 
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = await mountRolesModal();
-      await icon(wrapper, "times-circle").trigger("click");
+      await icon(wrapper, "circle-xmark").trigger("click");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "roles" }]);
     });
   });
@@ -207,9 +207,9 @@ describe("RolesModal", () => {
     it("marks characters that change the setup", async () => {
       const { wrapper } = await mountRolesModal();
       expect(
-        icon(role(wrapper, "Baron"), "exclamation-triangle").exists(),
+        icon(role(wrapper, "Baron"), "triangle-exclamation").exists(),
       ).toBe(true);
-      expect(icon(role(wrapper, "Imp"), "exclamation-triangle").exists()).toBe(
+      expect(icon(role(wrapper, "Imp"), "triangle-exclamation").exists()).toBe(
         false,
       );
     });
@@ -224,6 +224,13 @@ describe("RolesModal", () => {
         minion: "1 / 1",
         demon: "1 / 1",
       });
+    });
+
+    it("leaves the script's characters unchanged", async () => {
+      const { wrapper, store } = await mountRolesModal();
+      const before = structuredClone([...store.state.roles.values()]);
+      await firstUnselected(wrapper, "townsfolk").trigger("click");
+      expect([...store.state.roles.values()]).toEqual(before);
     });
 
     it("picks a new selection when the script changes", async () => {
@@ -253,10 +260,10 @@ describe("RolesModal", () => {
       const { wrapper } = await mountRolesModal();
       await allowDuplicates(wrapper);
       const imp = role(wrapper, "Imp");
-      await icon(imp, "plus-circle").trigger("click");
+      await icon(imp, "circle-plus").trigger("click");
       expect(imp.find(".buttons span").text()).toBe("x2");
       expect(counts(wrapper).demon).toBe("2 / 1");
-      await icon(imp, "minus-circle").trigger("click");
+      await icon(imp, "circle-minus").trigger("click");
       expect(imp.find(".buttons span").text()).toBe("");
       expect(imp.classes()).toContain("selected");
     });
@@ -276,6 +283,14 @@ describe("RolesModal", () => {
         "toggleModal",
       ]);
       expect(mutations.at(-1).payload).toBe("roles");
+    });
+
+    it("gives players the script's own characters", async () => {
+      const { wrapper, store } = await mountRolesModal();
+      await assignButton(wrapper).trigger("click");
+      store.state.players.players.forEach(({ role }) =>
+        expect(role).toBe(store.state.roles.get(role.id)),
+      );
     });
 
     it("leaves travelers' characters alone", async () => {

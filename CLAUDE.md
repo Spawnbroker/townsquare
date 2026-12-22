@@ -54,8 +54,8 @@ export of `src/store/socket.js` so tests can construct it directly.
 
 ## Architecture
 
-- `src/main.js`: entry point. Registers Font Awesome icons. **New icons must be added to the `faIcons`/`fabIcons`
-  lists here** or they will not render.
+- `src/main.js`: entry point. `src/icons.js` registers the Font Awesome icons: **new icons must be added to its
+  `faIcons`/`fabIcons` lists** or they will not render (`tests/unit/icons.spec.js` checks every icon a template names).
 - `src/store/index.js`: root Vuex store (grimoire settings, edition, roles, fabled, jinxes) plus the
   `players` and `session` modules in `src/store/modules/`.
 - `src/store/persistence.js`: a Vuex plugin that loads state from `localStorage` on startup and writes it back on
