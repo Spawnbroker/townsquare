@@ -39,6 +39,28 @@ describe("roles.json", () => {
     );
   });
 
+  it("offers each reminder token of a character once", () => {
+    const repeated = rolesJSON
+      .filter(({ reminders, remindersGlobal = [] }) => {
+        const all = [...reminders, ...remindersGlobal];
+        return new Set(all).size !== all.length;
+      })
+      .map(({ id }) => id);
+    expect(repeated).toEqual([]);
+  });
+
+  it("names reminder tokens the way the official characters do", () => {
+    const tokens = (id) => {
+      const { reminders, remindersGlobal = [] } = rolesJSON.find(
+        (role) => role.id === id,
+      );
+      return [...reminders, ...remindersGlobal];
+    };
+    expect(tokens("monk")).toEqual(["Safe"]);
+    expect(tokens("philosopher")).toEqual(["Drunk", "Is The Philosopher"]);
+    expect(tokens("riot")).toEqual(["Day 1", "Day 2", "Day 3"]);
+  });
+
   it.each(["firstNight", "otherNight"])(
     "gives a %s reminder to every character that wakes then",
     (night) => {
