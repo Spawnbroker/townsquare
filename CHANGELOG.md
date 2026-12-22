@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.0](https://github.com/Spawnbroker/townsquare/compare/v2.19.2...v2.20.0) (2026-12-22)
+
+
+### Features
+
+* role, character, and night order updates ([#95](https://github.com/Spawnbroker/townsquare/issues/95)) (@Spawnbroker) ([d48157a](https://github.com/Spawnbroker/townsquare/commit/d48157a44a1047df8fe27db0bb642393b0e4982f))
+
 ## [2.19.2](https://github.com/Spawnbroker/townsquare/compare/v2.19.1...v2.19.2) (2026-12-20)
 
 
