@@ -1430,7 +1430,7 @@
     "id": "acrobat",
     "name": "Acrobat",
     "edition": "",
-    "team": "outsider",
+    "team": "townsfolk",
     "firstNight": 0,
     "firstNightReminder": "",
     "otherNight": 39,
@@ -1687,7 +1687,7 @@
     "otherNight": 72,
     "otherNightReminder": "Change the Riot reminder token to the relevant day. Place the reminder token. If it is night 3, you may wake the Minions. Show the 'You are' & Riot tokens.",
     "reminders": ["Day 1", "Day 2", "Day 3"],
-    "setup": true,
+    "setup": false,
     "ability": "On day 3, Minions become Riot & nominees die but nominate an alive player immediately. This must happen."
   },
   {

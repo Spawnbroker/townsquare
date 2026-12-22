@@ -61,6 +61,12 @@ describe("roles.json", () => {
     expect(tokens("riot")).toEqual(["Day 1", "Day 2", "Day 3"]);
   });
 
+  it("puts reworked characters on their current team and setup", () => {
+    const role = (id) => rolesJSON.find((r) => r.id === id);
+    expect(role("acrobat").team).toBe("townsfolk");
+    expect(role("riot").setup).toBe(false);
+  });
+
   it.each(["firstNight", "otherNight"])(
     "gives a %s reminder to exactly the characters that wake then",
     (night) => {
