@@ -15,6 +15,8 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/**/*.spec.js"],
     setupFiles: ["tests/unit/setup.js"],
+    // load components' styles into jsdom, so tests can check styles that change what users can do, like scrolling
+    css: { include: [/\.vue/] },
     coverage: {
       provider: "v8",
       // list every source file, so files without tests show up at 0% instead of being left out
