@@ -78,7 +78,7 @@ describe("NightOrderModal", () => {
         setupStore: (store) => store.commit("toggleModal", "nightOrder"),
       });
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([
         { type: "toggleModal", payload: "nightOrder" },

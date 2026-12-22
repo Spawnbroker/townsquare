@@ -55,7 +55,7 @@ describe("ReferenceModal", () => {
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = mountReference();
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([
         { type: "toggleModal", payload: "reference" },

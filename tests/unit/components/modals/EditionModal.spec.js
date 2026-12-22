@@ -74,7 +74,7 @@ describe("EditionModal", () => {
 
   it("closes from the dialog's close button", async () => {
     const { wrapper, mutations } = mountEditionModal();
-    await wrapper.find('.icon-stub[data-icon="times-circle"]').trigger("click");
+    await wrapper.find('.icon-stub[data-icon="circle-xmark"]').trigger("click");
     expect(mutations).toEqual([{ type: "toggleModal", payload: "edition" }]);
   });
 

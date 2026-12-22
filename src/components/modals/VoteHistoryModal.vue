@@ -6,7 +6,7 @@
   >
     <font-awesome-icon
       @click="clearVoteHistory"
-      icon="trash-alt"
+      icon="trash-can"
       class="clear"
       title="Clear vote history"
       v-if="session.isSpectator"
@@ -20,13 +20,13 @@
           <font-awesome-icon
             :icon="[
               'fas',
-              session.isVoteHistoryAllowed ? 'check-square' : 'square',
+              session.isVoteHistoryAllowed ? 'square-check' : 'square',
             ]"
           />
           Accessible to players
         </div>
         <div class="option" @click="clearVoteHistory">
-          <font-awesome-icon icon="trash-alt" />
+          <font-awesome-icon icon="trash-can" />
           Clear for everyone
         </div>
       </div>
@@ -41,7 +41,7 @@
           <td>Votes</td>
           <td>Majority</td>
           <td>
-            <font-awesome-icon icon="user-friends" />
+            <font-awesome-icon icon="user-group" />
             Voters
           </td>
         </tr>
@@ -58,14 +58,14 @@
           <td>{{ vote.type }}</td>
           <td>
             {{ vote.votes.length }}
-            <font-awesome-icon icon="hand-paper" />
+            <font-awesome-icon icon="hand" />
           </td>
           <td>
             {{ vote.majority }}
             <font-awesome-icon
               :icon="[
                 'fas',
-                vote.votes.length >= vote.majority ? 'check-square' : 'square',
+                vote.votes.length >= vote.majority ? 'square-check' : 'square',
               ]"
             />
           </td>

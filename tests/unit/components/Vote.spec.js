@@ -135,8 +135,8 @@ describe("Vote", () => {
     });
 
     it.each([
-      ["plus-circle", 3500],
-      ["minus-circle", 2500],
+      ["circle-plus", 3500],
+      ["circle-minus", 2500],
     ])("changes the time per player with %s", async (name, speed) => {
       const { wrapper, mutations } = mountVote();
       await icon(wrapper, name).trigger("mousedown");
@@ -150,7 +150,7 @@ describe("Vote", () => {
       const { wrapper, mutations } = mountVote({
         setup: (store) => store.commit("session/setVotingSpeed", 500),
       });
-      await icon(wrapper, "minus-circle").trigger("mousedown");
+      await icon(wrapper, "circle-minus").trigger("mousedown");
       expect(mutations).toEqual([]);
     });
 

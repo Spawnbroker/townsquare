@@ -45,31 +45,31 @@
       <!-- Overlay icons -->
       <div class="overlay">
         <font-awesome-icon
-          icon="hand-paper"
+          icon="hand"
           class="vote"
           title="Hand UP"
           @click="vote()"
         />
         <font-awesome-icon
-          icon="times"
+          icon="xmark"
           class="vote"
           title="Hand DOWN"
           @click="vote()"
         />
         <font-awesome-icon
-          icon="times-circle"
+          icon="circle-xmark"
           class="cancel"
           title="Cancel"
           @click="cancel()"
         />
         <font-awesome-icon
-          icon="exchange-alt"
+          icon="right-left"
           class="swap"
           @click="swapPlayer(player)"
           title="Swap seats with this player"
         />
         <font-awesome-icon
-          icon="redo-alt"
+          icon="rotate-right"
           class="move"
           @click="movePlayer(player)"
           title="Move player to this seat"
@@ -92,7 +92,7 @@
 
       <!-- Ghost vote icon -->
       <font-awesome-icon
-        icon="vote-yea"
+        icon="check-to-slot"
         class="has-vote"
         v-if="player.isDead && !player.isVoteless"
         @click="updatePlayer('isVoteless', true)"
@@ -128,18 +128,18 @@
           </li>
           <template v-if="!session.isSpectator">
             <li @click="changeName">
-              <font-awesome-icon icon="user-edit" />Rename
+              <font-awesome-icon icon="user-pen" />Rename
             </li>
             <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="redo-alt" />
+              <font-awesome-icon icon="rotate-right" />
               Move player
             </li>
             <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="exchange-alt" />
+              <font-awesome-icon icon="right-left" />
               Swap seats
             </li>
             <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="times-circle" />
+              <font-awesome-icon icon="circle-xmark" />
               Remove
             </li>
             <li
@@ -218,6 +218,7 @@ export default {
       required: true,
     },
   },
+  emits: ["trigger"],
   computed: {
     ...mapState("players", ["players"]),
     ...mapState(["grimoire", "session"]),
@@ -359,6 +360,7 @@ export default {
   transform: perspective(200px);
 }
 .fold-enter,
+.fold-enter-from,
 .fold-leave-to {
   transform: perspective(200px) rotateY(90deg);
 }
@@ -550,25 +552,25 @@ export default {
       fill: url(#default);
     }
     &:hover *,
-    &.fa-hand-paper * {
+    &.fa-hand * {
       fill: url(#demon);
     }
-    &.fa-times * {
+    &.fa-xmark * {
       fill: url(#townsfolk);
     }
   }
 }
 
 // other player voted yes, but is not locked yet
-#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand-paper {
+#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand {
   opacity: 0.5;
   transform: scale(1);
 }
 
 // you voted yes | a locked vote yes | a locked vote no
-#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand-paper,
-#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand-paper,
-#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-times {
+#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand,
+#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand,
+#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-xmark {
   opacity: 1;
   transform: scale(1);
 }

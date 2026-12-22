@@ -18,7 +18,7 @@
           <font-awesome-icon
             @click="close"
             class="top-right-button"
-            icon="times-circle"
+            icon="circle-xmark"
           />
         </div>
         <div class="slot">
@@ -31,6 +31,7 @@
 
 <script>
 export default {
+  emits: ["close"],
   data: function () {
     return {
       isMaximized: false,
@@ -126,6 +127,7 @@ export default {
 }
 
 .modal-fade-enter,
+.modal-fade-enter-from,
 .modal-fade-leave-active {
   opacity: 0;
 }

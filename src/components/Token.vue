@@ -32,7 +32,7 @@
         x="66.6%"
         text-anchor="middle"
         class="label mozilla"
-        :font-size="role.name | nameToFontSize"
+        :font-size="nameFontSize"
       >
         <textPath xlink:href="#curve">
           {{ role.name }}
@@ -57,6 +57,7 @@ export default {
       default: () => ({}),
     },
   },
+  emits: ["set-role"],
   computed: {
     reminderLeaves: function () {
       return (
@@ -64,13 +65,10 @@ export default {
         (this.role.remindersGlobal || []).length
       );
     },
+    nameFontSize: function () {
+      return this.role.name && this.role.name.length > 10 ? "90%" : "110%";
+    },
     ...mapState(["grimoire"]),
-  },
-  data() {
-    return {};
-  },
-  filters: {
-    nameToFontSize: (name) => (name && name.length > 10 ? "90%" : "110%"),
   },
   methods: {
     setRole() {
