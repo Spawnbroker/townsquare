@@ -129,7 +129,7 @@ describe("Player", () => {
       const first = wrapper.find(".night-order.first");
       expect(first.find("em").text()).toBe("1.");
       expect(first.find("span").text()).toBe(
-        "The Poisoner points to a player. That player is poisoned.",
+        "The Poisoner chooses a player. Place the reminder token.",
       );
       expect(wrapper.find(".night-order.other em").text()).toBe("1.");
     });

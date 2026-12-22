@@ -50,7 +50,13 @@ const toggle =
     }
   };
 
-const clean = (id) => id.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+// old ids of characters that were renamed, so scripts that use them still load
+const renamedIds = { mephit: "mezepheles" };
+
+const clean = (id) => {
+  const cleaned = id.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+  return renamedIds[cleaned] || cleaned;
+};
 
 // global data maps
 const editionJSONbyId = new Map(

@@ -146,7 +146,7 @@ describe("NightOrderModal", () => {
     it("shows each step's reminder", () => {
       const wrapper = mountNightOrder();
       expect(row(wrapper, "first", "Poisoner").find(".reminder").text()).toBe(
-        "The Poisoner points to a player. That player is poisoned.",
+        "The Poisoner chooses a player. Place the reminder token.",
       );
     });
   });
@@ -161,7 +161,7 @@ describe("NightOrderModal", () => {
     it("shows each step's reminder", () => {
       const wrapper = mountNightOrder();
       expect(row(wrapper, "other", "Imp").find(".reminder").text()).toMatch(
-        /^The Imp points to a player/,
+        /^The Imp chooses a player/,
       );
     });
   });
@@ -201,6 +201,38 @@ describe("NightOrderModal", () => {
         "Imp",
         "Grandmother",
         "Dreamer",
+      ]);
+    });
+
+    it("puts the Minion and Demon info where the official night sheet does", () => {
+      const wrapper = mountNightOrder({
+        players: 7,
+        setup: (store) => {
+          store.commit(
+            "setCustomRoles",
+            [
+              "king",
+              "snitch",
+              "magician",
+              "summoner",
+              "lunatic",
+              "poisoner",
+              "wraith",
+            ].map((id) => ({ id })),
+          );
+          store.commit("setEdition", { id: "custom", name: "Info" });
+        },
+      });
+      expect(names(wrapper, "first")).toEqual([
+        "Wraith",
+        "Magician",
+        "Minion info",
+        "Snitch",
+        "Lunatic",
+        "Summoner",
+        "Demon info & bluffs",
+        "King",
+        "Poisoner",
       ]);
     });
 

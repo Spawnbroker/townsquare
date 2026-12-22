@@ -119,7 +119,7 @@ export default {
           {
             id: "evil",
             name: "Minion info",
-            firstNight: 5,
+            firstNight: 19,
             team: "minion",
             players: this.players.filter((p) => p.role.team === "minion"),
             firstNightReminder:
@@ -129,7 +129,7 @@ export default {
           {
             id: "evil",
             name: "Demon info & bluffs",
-            firstNight: 8,
+            firstNight: 23,
             team: "demon",
             players: this.players.filter((p) => p.role.team === "demon"),
             firstNightReminder:
