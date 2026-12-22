@@ -16,7 +16,7 @@ const gradient = (wrapper, id) => wrapper.find(`linearGradient#${id}`);
 const stops = (wrapper, id) =>
   gradient(wrapper, id)
     .findAll("stop")
-    .wrappers.map((stop) => [
+    .map((stop) => [
       stop.attributes("offset"),
       stop.attributes("style").replace(/\s+/g, ""),
     ]);
@@ -26,7 +26,7 @@ describe("Gradients", () => {
   it("defines the gradients other components' styles refer to", () => {
     const { wrapper } = mountComponent(Gradients);
     expect(
-      wrapper.findAll("linearGradient").wrappers.map((g) => g.attributes("id")),
+      wrapper.findAll("linearGradient").map((g) => g.attributes("id")),
     ).toEqual(["demon", "townsfolk", "default"]);
   });
 
@@ -50,7 +50,7 @@ describe("Gradients", () => {
 
   it("takes up no space on the page", () => {
     const { wrapper } = mountComponent(Gradients);
-    wrapper.findAll("svg").wrappers.forEach((svg) => {
+    wrapper.findAll("svg").forEach((svg) => {
       expect(svg.attributes()).toMatchObject({ width: "0", height: "0" });
     });
   });

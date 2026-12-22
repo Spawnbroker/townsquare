@@ -164,7 +164,7 @@ every push.
 
 ### Writing tests
 
-Tests use [Vitest](https://vitest.dev/) with [Vue Test Utils](https://v1.test-utils.vuejs.org/) (the Vue 2 version) and
+Tests use [Vitest](https://vitest.dev/) with [Vue Test Utils](https://test-utils.vuejs.org/) (the Vue 3 version) and
 jsdom. Import `describe`, `it`, `expect` and `vi` from `vitest`.
 
 Each test file mirrors the file it tests: same name plus `.spec.js`, at the same relative path. `tests/unit/` mirrors
@@ -179,10 +179,12 @@ Each test file mirrors the file it tests: same name plus `.spec.js`, at the same
 If a spec file already exists for the file you're changing, add your tests to it.
 
 - **Store modules:** create a real Vuex store with the module and commit mutations (see `session.spec.js`).
-- **Live session:** `LiveSession` is exported from `src/store/socket.js`. Construct it with a fake store and call its
-  handlers directly, without opening a socket (see `socket.spec.js`).
-- **Components:** mount them with `@vue/test-utils` and stub globally registered components such as
-  `font-awesome-icon` (see `Modal.spec.js`).
+- **Live session:** `LiveSession` is exported from `src/store/socket.js`. Construct it with the app's store, reset with
+  `resetStore` from `tests/unit/helpers/mount.js`, and play the server's part through the fake WebSocket in
+  `tests/unit/helpers/fakeWebSocket.js`: open the connection, deliver messages and close it. Check the messages it sends
+  and the mutations incoming messages commit, rather than calling its private methods (see `socket.spec.js`).
+- **Components:** mount them with `mountComponent` from `tests/unit/helpers/mount.js`, which uses the app's store
+  and stubs globally registered components such as `font-awesome-icon` (see `Modal.spec.js`).
 
 ## Project Structure
 

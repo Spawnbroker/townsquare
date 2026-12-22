@@ -357,7 +357,6 @@ export default {
   transform-origin: left center;
   transform: perspective(200px);
 }
-.fold-enter,
 .fold-enter-from,
 .fold-leave-to {
   transform: perspective(200px) rotateY(90deg);

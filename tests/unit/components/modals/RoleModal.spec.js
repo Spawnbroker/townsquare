@@ -16,7 +16,7 @@ const mountRoles = ({
   setup = () => {},
 } = {}) =>
   mountComponent(RoleModal, {
-    propsData: { playerIndex },
+    props: { playerIndex },
     setupStore: (store) => {
       ["Alice", "Bob"].forEach((name, index) => {
         store.commit("players/add", name);
@@ -39,7 +39,7 @@ const isOpen = (wrapper) => wrapper.find("ul.tokens").exists();
 
 const heading = (wrapper) => wrapper.find("h3").text().replace(/\s+/g, " ");
 
-const tokens = (wrapper) => wrapper.findAll("ul.tokens li").wrappers;
+const tokens = (wrapper) => wrapper.findAll("ul.tokens li");
 
 const tokenIds = (wrapper) =>
   tokens(wrapper).map((li) =>
@@ -59,7 +59,7 @@ const emptyToken = (wrapper) =>
 const tab = (wrapper, name) =>
   wrapper
     .findAll(".button-group .button")
-    .wrappers.find((button) => button.text() === name);
+    .find((button) => button.text() === name);
 
 describe("RoleModal", () => {
   describe("visibility", () => {

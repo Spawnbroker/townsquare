@@ -28,7 +28,7 @@ const assign = (store, index, roleId, more = {}) => {
 const heading = (wrapper) => wrapper.find("h3").text().replace(/\s+/g, " ");
 
 const rows = (wrapper, night) =>
-  wrapper.findAll(`ul.${night} li:not(.headline)`).wrappers;
+  wrapper.findAll(`ul.${night} li:not(.headline)`);
 
 const roleName = (row) =>
   row.find(".name").element.childNodes[0].textContent.trim();
@@ -39,7 +39,7 @@ const row = (wrapper, night, name) =>
   rows(wrapper, night).find((r) => roleName(r) === name);
 
 const playersShown = (r) =>
-  r.findAll(".player small").wrappers.map((small) => small.text());
+  r.findAll(".player small").map((small) => small.text());
 
 const FIRST_NIGHT = [
   "Poisoner",

@@ -44,14 +44,14 @@ const openTab = async (wrapper, tab) => {
 const menuItems = (wrapper) =>
   wrapper
     .findAll(".menu li:not(.tabs):not(.headline)")
-    .wrappers.map((item) => item.text().replace(/\s+/g, " "));
+    .map((item) => item.text().replace(/\s+/g, " "));
 
 const headline = (wrapper) => wrapper.find(".menu .headline").text();
 
 const clickItem = async (wrapper, label) => {
   const item = wrapper
     .findAll(".menu li:not(.tabs):not(.headline)")
-    .wrappers.find((li) => li.text().replace(/\s+/g, " ").startsWith(label));
+    .find((li) => li.text().replace(/\s+/g, " ").startsWith(label));
   await item.trigger("click");
 };
 

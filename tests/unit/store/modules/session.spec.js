@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import Vue from "vue";
-import Vuex from "vuex";
+import { createStore as createVuexStore } from "vuex";
 import session from "../../../../src/store/modules/session";
 
-Vue.use(Vuex);
-
-const createStore = () => new Vuex.Store({ modules: { session } });
+const createStore = () => createVuexStore({ modules: { session } });
 
 describe("session store", () => {
   let store;
