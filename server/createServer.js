@@ -159,7 +159,9 @@ function createServer({
     ws.ping(noop);
     ws.on("pong", heartbeat);
     // handle message
-    ws.on("message", function incoming(data) {
+    ws.on("message", function incoming(message) {
+      // relayed as a string so it goes out as a text frame: browsers would get a Blob from a binary one
+      const data = message.toString();
       // messages still arriving after the relay closed the connection (e.g. for spam) are dropped
       if (ws.readyState !== WebSocket.OPEN) return;
       metrics.messages_incoming.inc();

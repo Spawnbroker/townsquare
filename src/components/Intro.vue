@@ -1,12 +1,12 @@
 <template>
   <div class="intro">
-    <img src="static/apple-icon.png" alt="" class="logo" />
+    <img :src="logoUrl" alt="" class="logo" />
     <div>
       Welcome to the (unofficial)
       <b>Virtual Town Square and Grimoire</b> for Blood on the Clocktower!
       Please add more players through the
       <span class="button" @click="toggleMenu">
-        <font-awesome-icon icon="cog" /> Menu
+        <font-awesome-icon icon="gear" /> Menu
       </span>
       on the top right or by pressing <b>[A]</b>. You can also join a game
       session by pressing <b>[J]</b>.<br />
@@ -37,6 +37,7 @@ export default {
   data() {
     return {
       language: window.navigator.userLanguage || window.navigator.language,
+      logoUrl: import.meta.env.BASE_URL + "static/apple-icon.png",
     };
   },
   methods: mapMutations(["toggleMenu"]),

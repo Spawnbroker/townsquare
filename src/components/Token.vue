@@ -1,3 +1,4 @@
+
 <template>
   <div class="token" @click="setRole" :class="[role.id]">
     <span
@@ -7,7 +8,7 @@
         backgroundImage: cssImageUrl(
           role.image && grimoire.isImageOptIn
             ? role.image
-            : require('../assets/icons/' + (role.imageAlt || role.id) + '.png'),
+            : iconUrl(role.imageAlt || role.id),
         ),
       }"
     ></span>
@@ -48,6 +49,7 @@
 
 <script>
 import { mapState } from "vuex";
+import { iconUrl } from "../images";
 import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
@@ -75,6 +77,7 @@ export default {
   },
   methods: {
     cssImageUrl,
+    iconUrl,
     setRole() {
       this.$emit("set-role");
     },

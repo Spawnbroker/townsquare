@@ -55,7 +55,7 @@ describe("ReferenceModal", () => {
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = mountReference();
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([
         { type: "toggleModal", payload: "reference" },
@@ -196,15 +196,15 @@ describe("ReferenceModal", () => {
         .findAll(".jinxed li")
         .wrappers.filter((li) => li.find(".name").exists());
       expect(jinxes.map((li) => li.find(".name").text())).toEqual([
-        "Chambermaid & Mathematician",
-        "Lunatic & Mathematician",
+        "Mathematician & Chambermaid",
+        "Mathematician & Lunatic",
       ]);
       expect(jinxes[0].find(".ability").text()).toMatch(
-        /^The Chambermaid learns if the Mathematician wakes tonight/,
+        /^The Chambermaid can detect if the Mathematician will wake tonight/,
       );
       const icons = jinxes[0].findAll(".icon").wrappers;
-      expect(icons[0].attributes("style")).toContain("icons/chambermaid.png");
-      expect(icons[1].attributes("style")).toContain("icons/mathematician.png");
+      expect(icons[0].attributes("style")).toContain("icons/mathematician.png");
+      expect(icons[1].attributes("style")).toContain("icons/chambermaid.png");
     });
 
     it("leave out jinxes with characters that aren't on the script", () => {

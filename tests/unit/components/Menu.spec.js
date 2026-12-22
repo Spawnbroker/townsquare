@@ -31,9 +31,9 @@ const icon = (wrapper, name) => wrapper.find(`.icon-stub[data-icon="${name}"]`);
 
 const TAB_ICONS = {
   grimoire: "book-open",
-  session: "broadcast-tower",
+  session: "tower-broadcast",
   players: "users",
-  characters: "theater-masks",
+  characters: "masks-theater",
   help: "question",
 };
 
@@ -174,10 +174,10 @@ describe("Menu", () => {
     });
   });
 
-  it("opens and closes with the cog", async () => {
+  it("opens and closes with the gear", async () => {
     const { wrapper, mutations } = mountMenu();
     expect(wrapper.find(".menu").classes()).not.toContain("open");
-    await icon(wrapper, "cog").trigger("click");
+    await icon(wrapper, "gear").trigger("click");
     expect(types(mutations)).toEqual(["toggleMenu"]);
     expect(wrapper.find(".menu").classes()).toContain("open");
   });
@@ -244,18 +244,18 @@ describe("Menu", () => {
 
     it("toggles the night order and shows whether it is on", async () => {
       const { wrapper, mutations } = mountMenu({ names: NAMES });
-      expect(icon(wrapper, "check-square").exists()).toBe(true);
+      expect(icon(wrapper, "square-check").exists()).toBe(true);
       await clickItem(wrapper, "Night order");
       expect(types(mutations)).toEqual(["toggleNightOrder"]);
-      expect(icon(wrapper, "check-square").exists()).toBe(false);
+      expect(icon(wrapper, "square-check").exists()).toBe(false);
     });
 
     it("zooms in and out", async () => {
       const { wrapper, mutations } = mountMenu({ names: NAMES });
-      await icon(wrapper, "search-plus").trigger("click");
+      await icon(wrapper, "magnifying-glass-plus").trigger("click");
       expect(menuItems(wrapper)).toContain("Zoom 110%");
-      await icon(wrapper, "search-minus").trigger("click");
-      await icon(wrapper, "search-minus").trigger("click");
+      await icon(wrapper, "magnifying-glass-minus").trigger("click");
+      await icon(wrapper, "magnifying-glass-minus").trigger("click");
       expect(menuItems(wrapper)).toContain("Zoom 90%");
       expect(mutations.map(({ payload }) => payload)).toEqual([1, 0, -1]);
     });

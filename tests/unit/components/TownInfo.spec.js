@@ -125,7 +125,7 @@ describe("TownInfo", () => {
       expect(count(wrapper, "outsider")).toBe("2");
       expect(count(wrapper, "minion")).toBe("2");
       expect(iconFor(wrapper, "outsider").attributes("data-icon")).toBe(
-        "user-friends",
+        "user-group",
       );
       expect(iconFor(wrapper, "demon").attributes("data-icon")).toBe("user");
     });
@@ -135,7 +135,7 @@ describe("TownInfo", () => {
       expect(count(wrapper, "townsfolk")).toBe("5");
       expect(count(wrapper, "traveler")).toBe("2");
       expect(iconFor(wrapper, "traveler").attributes("data-icon")).toBe(
-        "user-friends",
+        "user-group",
       );
     });
 

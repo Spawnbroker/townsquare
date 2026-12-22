@@ -68,8 +68,13 @@ describe("createServer", () => {
       ws.once("error", reject);
     });
 
+  // browsers expect text frames, so only those become strings: a binary frame stays a Buffer and fails comparisons
+  const text = (data, isBinary) => (isBinary ? data : data.toString());
+
   const nextMessage = (ws) =>
-    new Promise((resolve) => ws.once("message", (data) => resolve(data)));
+    new Promise((resolve) =>
+      ws.once("message", (data, isBinary) => resolve(text(data, isBinary))),
+    );
 
   const nextClose = (ws) =>
     new Promise((resolve) =>
@@ -194,12 +199,24 @@ describe("createServer", () => {
     expect(await received).toBe(message);
   });
 
+  it("relays messages as text, which browsers receive as strings", async () => {
+    const host = await connect("/game1/host");
+    const player = await connect("/game1/player1");
+    const received = new Promise((resolve) =>
+      player.once("message", (data, isBinary) => resolve(isBinary)),
+    );
+    host.send(JSON.stringify(["isNight", true]));
+    expect(await received).toBe(false);
+  });
+
   it("does not relay messages to another channel", async () => {
     const host = await connect("/game1/host");
     const playerInGame1 = await connect("/game1/player1");
     const playerInGame2 = await connect("/game2/player2");
     const otherMessages = [];
-    playerInGame2.on("message", (data) => otherMessages.push(data));
+    playerInGame2.on("message", (data, isBinary) =>
+      otherMessages.push(text(data, isBinary)),
+    );
 
     const received = nextMessage(playerInGame1);
     host.send(JSON.stringify(["isNight", true]));
@@ -354,7 +371,7 @@ describe("createServer", () => {
      */
     const collect = (ws) => {
       const messages = [];
-      ws.on("message", (data) => messages.push(data));
+      ws.on("message", (data, isBinary) => messages.push(text(data, isBinary)));
       return messages;
     };
 

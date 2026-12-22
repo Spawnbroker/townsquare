@@ -17,26 +17,26 @@
         @click="role.selected = role.selected ? 0 : 1"
       >
         <Token :role="role" />
-        <font-awesome-icon icon="exclamation-triangle" v-if="role.setup" />
+        <font-awesome-icon icon="triangle-exclamation" v-if="role.setup" />
         <div class="buttons" v-if="allowMultiple">
           <font-awesome-icon
-            icon="minus-circle"
+            icon="circle-minus"
             @click.stop="role.selected--"
           />
           <span>{{ role.selected > 1 ? "x" + role.selected : "" }}</span>
-          <font-awesome-icon icon="plus-circle" @click.stop="role.selected++" />
+          <font-awesome-icon icon="circle-plus" @click.stop="role.selected++" />
         </div>
       </li>
     </ul>
     <div class="warning" v-if="hasSelectedSetupRoles">
-      <font-awesome-icon icon="exclamation-triangle" />
+      <font-awesome-icon icon="triangle-exclamation" />
       <span>
         Warning: there are characters selected that modify the game setup! The
         randomizer does not account for these characters.
       </span>
     </div>
     <label class="multiple" :class="{ checked: allowMultiple }">
-      <font-awesome-icon :icon="allowMultiple ? 'check-square' : 'square'" />
+      <font-awesome-icon :icon="allowMultiple ? 'square-check' : 'square'" />
       <input type="checkbox" name="allow-multiple" v-model="allowMultiple" />
       Allow duplicate characters
     </label>
@@ -52,7 +52,7 @@
         Assign {{ selectedRoles }} characters randomly
       </div>
       <div class="button" @click="selectRandomRoles">
-        <font-awesome-icon icon="random" />
+        <font-awesome-icon icon="shuffle" />
         Shuffle characters
       </div>
     </div>
@@ -96,15 +96,13 @@ export default {
   },
   methods: {
     selectRandomRoles() {
-      this.roleSelection = {};
+      const roleSelection = {};
       this.roles.forEach((role) => {
-        if (!this.roleSelection[role.team]) {
-          this.$set(this.roleSelection, role.team, []);
-        }
-        this.roleSelection[role.team].push(role);
-        this.$set(role, "selected", 0);
+        if (role.team === "traveler") return;
+        roleSelection[role.team] = roleSelection[role.team] || [];
+        roleSelection[role.team].push({ ...role, selected: 0 });
       });
-      delete this.roleSelection["traveler"];
+      this.roleSelection = roleSelection;
       const playerCount = Math.max(5, this.nonTravelers);
       const composition = this.game[playerCount - 5];
       Object.keys(composition).forEach((team) => {
@@ -127,7 +125,13 @@ export default {
           .map((roles) =>
             roles
               // duplicate roles selected more than once and filter unselected
-              .reduce((a, r) => [...a, ...Array(r.selected).fill(r)], []),
+              .reduce(
+                (a, r) => [
+                  ...a,
+                  ...Array(r.selected).fill(this.roles.get(r.id)),
+                ],
+                [],
+              ),
           )
           // flatten into a single array
           .reduce((a, b) => [...a, ...b], [])
@@ -178,7 +182,7 @@ ul.tokens {
       .buttons {
         display: flex;
       }
-      .fa-exclamation-triangle {
+      .fa-triangle-exclamation {
         display: block;
       }
     }
@@ -211,7 +215,7 @@ ul.tokens {
       transform: scale(1.2);
       z-index: 10;
     }
-    .fa-exclamation-triangle {
+    .fa-triangle-exclamation {
       position: absolute;
       color: red;
       filter: drop-shadow(0 0 3px black) drop-shadow(0 0 3px black);

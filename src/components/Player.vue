@@ -1,3 +1,4 @@
+
 <template>
   <li :style="zoom">
     <div
@@ -186,11 +187,7 @@
             backgroundImage: cssImageUrl(
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require(
-                    '../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png',
-                  ),
+                : iconUrl(reminder.imageAlt || reminder.role),
             ),
           }"
         ></span>
@@ -207,6 +204,7 @@
 <script>
 import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
+import { iconUrl } from "../images";
 import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
@@ -255,6 +253,7 @@ export default {
   },
   methods: {
     cssImageUrl,
+    iconUrl,
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;

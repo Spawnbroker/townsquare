@@ -2,19 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountComponent } from "../helpers/mount";
 import TownSquare from "../../../src/components/TownSquare.vue";
 
-// Player, Token and the modals load images with webpack require(), so they are replaced by stubs.
-// TownSquare talks to each seat through Player's "trigger" event, which the tests emit from the stubs.
+// TownSquare talks to each seat through Player's "trigger" event, which the tests emit from a stub.
 const PlayerStub = {
   name: "Player",
   props: ["player"],
   template: `<li class="player-stub">{{ player.name }}</li>`,
 };
-const TokenStub = {
-  props: ["role"],
-  template: `<span class="token-stub">{{ role && role.name }}</span>`,
-};
-const RoleModalStub = { props: ["playerIndex"], template: "<div />" };
-const ReminderModalStub = { props: ["playerIndex"], template: "<div />" };
 
 const mountTownSquare = ({
   names = ["Alice", "Bob", "Carol", "Dave"],
@@ -24,9 +17,6 @@ const mountTownSquare = ({
   mountComponent(TownSquare, {
     stubs: {
       Player: PlayerStub,
-      Token: TokenStub,
-      RoleModal: RoleModalStub,
-      ReminderModal: ReminderModalStub,
     },
     setupStore: (store) => {
       names.forEach((name) => store.commit("players/add", name));
@@ -92,9 +82,9 @@ describe("TownSquare", () => {
             role: { id: "chef", name: "Chef" },
           }),
       });
-      const tokens = wrapper.findAll(".bluffs .token-stub");
+      const tokens = wrapper.findAll(".bluffs .token");
       expect(tokens).toHaveLength(3);
-      expect(tokens.at(1).text()).toBe("Chef");
+      expect(tokens.at(1).find("textPath").text()).toBe("Chef");
       expect(wrapper.find(".bluffs h3").text()).toBe("Demon bluffs");
     });
 
@@ -104,12 +94,15 @@ describe("TownSquare", () => {
     });
 
     it("open the role modal for the clicked bluff slot", async () => {
-      const { wrapper, mutations } = mountTownSquare();
+      const { wrapper, mutations, store } = mountTownSquare();
       await wrapper.findAll(".bluffs li").at(1).trigger("click");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "role" }]);
-      expect(wrapper.findComponent(RoleModalStub).props("playerIndex")).toBe(
-        -2,
+      expect(wrapper.find(".modal h3").text()).toBe(
+        "Choose a new character for bluffing",
       );
+      await wrapper.find(".modal .tokens li.townsfolk").trigger("click");
+      expect(store.state.players.bluffs[1].team).toBe("townsfolk");
+      expect(store.state.players.bluffs[0]).toEqual({});
     });
 
     it("can be closed and opened again", async () => {
@@ -142,7 +135,9 @@ describe("TownSquare", () => {
         setup: addFabled("angel", "doomsayer"),
       });
       expect(
-        wrapper.findAll(".fabled .token-stub").wrappers.map((w) => w.text()),
+        wrapper
+          .findAll(".fabled .token textPath")
+          .wrappers.map((w) => w.text()),
       ).toEqual(["Angel", "Doomsayer"]);
     });
 
@@ -203,10 +198,14 @@ describe("TownSquare", () => {
 
   describe("modals", () => {
     it("open the role modal for a seat", async () => {
-      const { wrapper, mutations } = mountTownSquare();
+      const { wrapper, mutations, store } = mountTownSquare();
       await trigger(wrapper, 2, "openRoleModal");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "role" }]);
-      expect(wrapper.findComponent(RoleModalStub).props("playerIndex")).toBe(2);
+      expect(wrapper.find(".modal h3").text()).toBe(
+        "Choose a new character for Carol",
+      );
+      await wrapper.find(".modal .tokens li.townsfolk").trigger("click");
+      expect(playerAt(store, 2).role.team).toBe("townsfolk");
     });
 
     it("don't let spectators change a traveler's role", async () => {
@@ -224,12 +223,13 @@ describe("TownSquare", () => {
     });
 
     it("open the reminder modal for a seat", async () => {
-      const { wrapper, mutations } = mountTownSquare();
+      const { wrapper, mutations, store } = mountTownSquare();
       await trigger(wrapper, 3, "openReminderModal");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "reminder" }]);
-      expect(
-        wrapper.findComponent(ReminderModalStub).props("playerIndex"),
-      ).toBe(3);
+      const reminder = wrapper.find(".modal .reminder");
+      const name = reminder.find(".text").text();
+      await reminder.trigger("click");
+      expect(playerAt(store, 3).reminders.map((r) => r.name)).toEqual([name]);
     });
   });
 
@@ -456,10 +456,34 @@ describe("TownSquare", () => {
       expect(seat(wrapper, 1).classes()).not.toContain("nominate");
     });
 
+    it("cancels a pending nomination from the prompt without starting a vote", async () => {
+      const { wrapper, mutations } = mountTownSquare();
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      await trigger(wrapper, 1, "nominatePlayer");
+      const prompt = wrapper.find(".nomination-prompt");
+      expect(prompt.text()).toContain("Bob");
+      expect(prompt.find("button").text()).toBe("Cancel");
+
+      await prompt.find("button").trigger("click");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(mutations).toEqual([]);
+    });
+
+    it("cancels when the storyteller chooses Nomination on the same seat again", async () => {
+      const { wrapper, mutations } = mountTownSquare();
+      await trigger(wrapper, 1, "nominatePlayer");
+      await trigger(wrapper, 1, "nominatePlayer");
+      expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
+      expect(mutations).toEqual([]);
+    });
+
     it("does nothing for spectators", async () => {
       const { wrapper, mutations } = mountTownSquare({ spectator: true });
       await trigger(wrapper, 1, "nominatePlayer");
       expect(seat(wrapper, 1).classes()).not.toContain("nominate");
+      expect(wrapper.find(".nomination-prompt").exists()).toBe(false);
       expect(mutations).toEqual([]);
     });
   });

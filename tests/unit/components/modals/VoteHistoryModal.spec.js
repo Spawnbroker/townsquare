@@ -56,7 +56,7 @@ describe("VoteHistoryModal", () => {
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = mountHistory();
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([
         { type: "toggleModal", payload: "voteHistory" },
@@ -124,7 +124,7 @@ describe("VoteHistoryModal", () => {
         .wrappers.map((tr) =>
           tr.findAll("td").at(5).find(".icon-stub").attributes("data-icon"),
         );
-      expect(majorityIcons).toEqual(["check-square", "square"]);
+      expect(majorityIcons).toEqual(["square-check", "square"]);
     });
 
     it("shows exiles of travelers", () => {
@@ -153,7 +153,7 @@ describe("VoteHistoryModal", () => {
         option(wrapper, "Accessible to players")
           .find(".icon-stub")
           .attributes("data-icon");
-      expect(accessible()).toBe("check-square");
+      expect(accessible()).toBe("square-check");
       await option(wrapper, "Accessible to players").trigger("click");
       expect(store.state.session.isVoteHistoryAllowed).toBe(false);
       expect(accessible()).toBe("square");

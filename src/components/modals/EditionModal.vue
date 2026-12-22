@@ -1,3 +1,4 @@
+
 <template>
   <Modal class="editions" v-if="modals.edition" @close="toggleModal('edition')">
     <div v-if="!isCustom">
@@ -8,9 +9,7 @@
           class="edition"
           :class="['edition-' + edition.id]"
           :style="{
-            backgroundImage: cssImageUrl(
-              require('../../assets/editions/' + edition.id + '.png'),
-            ),
+            backgroundImage: cssImageUrl(editionUrl(edition.id)),
           }"
           :key="edition.id"
           @click="setEdition(edition)"
@@ -21,9 +20,7 @@
           class="edition edition-custom"
           @click="isCustom = true"
           :style="{
-            backgroundImage: cssImageUrl(
-              require('../../assets/editions/custom.png'),
-            ),
+            backgroundImage: cssImageUrl(editionUrl('custom')),
           }"
         >
           Custom Script / Characters
@@ -66,7 +63,7 @@
       />
       <div class="button-group">
         <div class="button" @click="openUpload">
-          <font-awesome-icon icon="file-upload" /> Upload JSON
+          <font-awesome-icon icon="file-arrow-up" /> Upload JSON
         </div>
         <div class="button" @click="promptURL">
           <font-awesome-icon icon="link" /> Enter URL
@@ -75,7 +72,7 @@
           <font-awesome-icon icon="clipboard" /> Use JSON from Clipboard
         </div>
         <div class="button" @click="isCustom = false">
-          <font-awesome-icon icon="undo" /> Back
+          <font-awesome-icon icon="arrow-rotate-left" /> Back
         </div>
       </div>
     </div>
@@ -87,6 +84,7 @@ import editionJSON from "../../editions";
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal";
 import cssImageUrl from "../../utils/cssImageUrl";
+import { editionUrl } from "../../images";
 
 export default {
   components: {
@@ -127,6 +125,7 @@ export default {
   computed: mapState(["modals"]),
   methods: {
     cssImageUrl,
+    editionUrl,
     openUpload() {
       this.$refs.upload.click();
     },

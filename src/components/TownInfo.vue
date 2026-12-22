@@ -1,3 +1,4 @@
+
 <template>
   <ul class="info">
     <li
@@ -7,7 +8,7 @@
         backgroundImage: cssImageUrl(
           edition.logo && grimoire.isImageOptIn
             ? edition.logo
-            : require('../assets/editions/' + edition.id + '.png'),
+            : editionUrl(edition.id),
         ),
       }"
     ></li>
@@ -72,11 +73,13 @@
 <script>
 import gameJSON from "./../game";
 import { mapState } from "vuex";
+import { editionUrl } from "../images";
 import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
   methods: {
     cssImageUrl,
+    editionUrl,
   },
   computed: {
     teams: function () {

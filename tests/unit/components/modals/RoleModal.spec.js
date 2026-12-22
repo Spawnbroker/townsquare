@@ -71,7 +71,7 @@ describe("RoleModal", () => {
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = mountRoles();
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "role" }]);
     });
@@ -173,7 +173,7 @@ describe("RoleModal", () => {
         await tab(wrapper, "Other Travelers").trigger("click");
         if (leave === "close") {
           await wrapper
-            .find('.icon-stub[data-icon="times-circle"]')
+            .find('.icon-stub[data-icon="circle-xmark"]')
             .trigger("click");
         } else {
           await token(wrapper, "bishop").trigger("click");

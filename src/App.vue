@@ -173,6 +173,11 @@ body {
   position: relative;
 }
 
+// Font Awesome 6 makes its icons content-box, which enlarges every icon that has padding or a border
+svg.svg-inline--fa:not(:root) {
+  box-sizing: border-box;
+}
+
 a {
   color: $townsfolk;
   &:hover {
@@ -231,6 +236,7 @@ ul {
   filter: blur(0);
 }
 .blur-enter,
+.blur-enter-from,
 .blur-leave-to {
   opacity: 0;
   filter: blur(20px);

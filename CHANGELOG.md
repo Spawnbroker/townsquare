@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.20.1](https://github.com/Spawnbroker/townsquare/compare/v2.20.0...v2.20.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* css on choose and assign window ([#97](https://github.com/Spawnbroker/townsquare/issues/97)) (@Spawnbroker) ([9026837](https://github.com/Spawnbroker/townsquare/commit/90268371569430a2d22e001cbc92b39676fca793))
+
+## [2.20.0](https://github.com/Spawnbroker/townsquare/compare/v2.19.2...v2.20.0) (2026-12-22)
+
+
+### Features
+
+* role, character, and night order updates ([#95](https://github.com/Spawnbroker/townsquare/issues/95)) (@Spawnbroker) ([d48157a](https://github.com/Spawnbroker/townsquare/commit/d48157a44a1047df8fe27db0bb642393b0e4982f))
+
 ## [2.19.2](https://github.com/Spawnbroker/townsquare/compare/v2.19.1...v2.19.2) (2026-12-20)
 
 

@@ -9,7 +9,7 @@ continuation of [bra1n/townsquare](https://github.com/bra1n/townsquare) (GPL-3.0
 attribution in the README intact.
 
 Two parts:
-- **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vue CLI 5 (webpack). No router, no backend API.
+- **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vite. No router, no backend API.
 - **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
   `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`),
@@ -24,6 +24,7 @@ Two parts:
 npm install                       # install dependencies
 npm run serve                     # dev server with hot reload (http://localhost:8080)
 npm run build                     # production build into dist/
+npm run preview                   # serve the dist/ build locally to check it
 npm run lint                      # ESLint + Prettier, auto-fixes
 npm run lint-ci                   # lint without fixing, fails on any warning
 npm test                          # run the tests once (Vitest)
@@ -37,25 +38,24 @@ cd server && NODE_ENV=development npm start
 cd server && PORT=8080 npm start
 ```
 
-The live session server URL comes from `VUE_APP_WSS_URL`: `.env.development` (used by `npm run serve`) points to the
+The live session server URL comes from `VITE_WSS_URL`: `.env.development` (used by `npm run serve`) points to the
 local server at `ws://localhost:8081/`, `.env.production` (used by `npm run build`) to the production server. Personal
-overrides go in `.env.development.local`, which git ignores. `VUE_APP_*` values are built into the public site, so
+overrides go in `.env.development.local`, which git ignores. `VITE_*` values are built into the public site, so
 never put secrets in them.
 
 Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
 
-Tests use Vitest with `@vue/test-utils` 1 and jsdom (`vitest.config.js`). Where test files go is a rule (see Rules
-below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors `server/`. How to write them is under Writing tests.
-Vite only runs the tests; the app is built by Vue CLI (webpack). Under Vitest, webpack-style `require()` of an image
-in a template resolves to the image's file path, so components that load images (e.g. `Token.vue`, `Player.vue`)
-can be tested as they are. `LiveSession` is a named
-export of `src/store/socket.js` so tests can construct it directly.
+Tests use Vitest with `@vue/test-utils` 1 and jsdom. `vite.config.js` configures both the build and the tests (its
+`test` section). Where test files go is a rule (see Rules below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors
+`server/`. How to write them is under Writing tests. `LiveSession` is a named export of `src/store/socket.js` so tests
+can construct it directly.
 
 ## Architecture
 
-- `src/main.js`: entry point. Registers Font Awesome icons. **New icons must be added to the `faIcons`/`fabIcons`
-  lists here** or they will not render.
+- `index.html` (project root): the page Vite builds. It loads `src/main.js`, the entry point.
+- `src/icons.js` registers the Font Awesome icons: **new icons must be added to its `faIcons`/`fabIcons` lists** or
+  they will not render (`tests/unit/icons.spec.js` checks every icon a template names).
 - `src/store/index.js`: root Vuex store (grimoire settings, edition, roles, fabled, jinxes) plus the
   `players` and `session` modules in `src/store/modules/`.
 - `src/store/persistence.js`: a Vuex plugin that loads state from `localStorage` on startup and writes it back on
@@ -174,7 +174,7 @@ When drafting tickets for the user to file, keep them brief and to the point:
 ## Gotchas
 
 - The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
-  If `VUE_APP_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
+  If `VITE_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
 - The server only accepts connections from origins matching `ALLOWED_ORIGINS` in `server/createServer.js`. A new
   domain must be added there.
 - Coverage PR comments use two workflows: `test.yml` runs `npm run test:coverage` and uploads the JSON reports as an
@@ -182,7 +182,10 @@ When drafting tickets for the user to file, keep them brief and to the point:
   and comments, which also works for pull requests from forks. `coverage.yml` has write access: never make it check
   out, install or run pull request code. The coverage action is pinned to a commit SHA; update the SHA and its
   version comment together.
-- `vue.config.js` `publicPath` must match where the site is served: `/` for letsrerack.com.
+- The site is built for the web root (`/`), as letsrerack.com serves it; `npm run build -- --base=<path>` builds it for
+  a sub-path. Vite rewrites paths in `index.html`, CSS and imports to match, but not plain strings: refer to files in
+  `public/` from code through `import.meta.env.BASE_URL`, and to images in `src/assets/` through an import or the
+  helpers in `src/images.js` (Vite has no `require()`).
 - Server modes (see `server/README.md`): `PORT` set means plain HTTP on that port, only for running behind a
   TLS-terminating proxy; `NODE_ENV=development` means plain HTTP on 8081; otherwise HTTPS on 8080 with `cert.pem` and
   `key.pem` from the working directory. Every mode answers `GET /healthz` with `ok`. Prometheus metrics are

@@ -40,7 +40,7 @@ const reminder = (wrapper, name) =>
     .findAll("li.reminder")
     .wrappers.find((li) => li.find(".text").text() === name);
 
-const ALWAYS = ["Drunk", "Good", "Evil", "Custom note"];
+const ALWAYS = ["Is The Drunk", "Good", "Evil", "Custom note"];
 
 describe("ReminderModal", () => {
   describe("visibility", () => {
@@ -57,7 +57,7 @@ describe("ReminderModal", () => {
     it("closes from the dialog's close button", async () => {
       const { wrapper, mutations } = mountReminders();
       await wrapper
-        .find('.icon-stub[data-icon="times-circle"]')
+        .find('.icon-stub[data-icon="circle-xmark"]')
         .trigger("click");
       expect(mutations).toEqual([{ type: "toggleModal", payload: "reminder" }]);
     });
@@ -76,7 +76,7 @@ describe("ReminderModal", () => {
       expect(reminderNames(wrapper)).toEqual([
         "Townsfolk",
         "Wrong",
-        "Drunk",
+        "Is The Drunk",
         "Poisoned",
         "Dead",
         "Good",
@@ -95,7 +95,7 @@ describe("ReminderModal", () => {
           }),
       });
       expect(reminderNames(wrapper)).toEqual([
-        "Drunk",
+        "Is The Drunk",
         "Poisoned",
         "Good",
         "Evil",
@@ -111,7 +111,7 @@ describe("ReminderModal", () => {
             role: store.state.roles.get("fortuneteller"),
           }),
       });
-      expect(reminderNames(wrapper)).toEqual(["Red herring", ...ALWAYS]);
+      expect(reminderNames(wrapper)).toEqual(["Red Herring", ...ALWAYS]);
     });
 
     it("offers the reminders of fabled in play", () => {
@@ -122,7 +122,7 @@ describe("ReminderModal", () => {
           }),
       });
       expect(reminderNames(wrapper)).toEqual([
-        "Drunk",
+        "Is The Drunk",
         "Protect",
         "Something Bad",
         "Good",
@@ -133,12 +133,12 @@ describe("ReminderModal", () => {
 
     it("offers the reminders of travelers from other editions once someone plays one", () => {
       const without = mountReminders().wrapper;
-      expect(reminderNames(without)).not.toContain("Nominate good");
+      expect(reminderNames(without)).not.toContain("Nominate Good");
       const { wrapper } = mountReminders({ roles: ["bishop"] });
       expect(reminderNames(wrapper)).toEqual([
-        "Drunk",
-        "Nominate good",
-        "Nominate evil",
+        "Is The Drunk",
+        "Nominate Good",
+        "Nominate Evil",
         "Good",
         "Evil",
         "Custom note",

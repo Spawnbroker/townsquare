@@ -58,7 +58,7 @@ describe("mountComponent", () => {
     "stubs font-awesome-icon and passes %s on",
     async (event) => {
       const IconUser = {
-        template: `<font-awesome-icon icon="times" @${event}="$emit('used')" />`,
+        template: `<font-awesome-icon icon="xmark" @${event}="$emit('used')" />`,
       };
       const { wrapper } = mountComponent(IconUser);
       await wrapper.find(".icon-stub").trigger(event);
@@ -67,8 +67,8 @@ describe("mountComponent", () => {
   );
 
   it.each([
-    ["times", "times"],
-    [["fas", "check-square"], "check-square"],
+    ["xmark", "xmark"],
+    [["fas", "square-check"], "square-check"],
   ])("names the stubbed icon %j in data-icon", (iconProp, name) => {
     const IconUser = {
       data: () => ({ iconProp }),
@@ -82,7 +82,7 @@ describe("mountComponent", () => {
     const Child = { template: "<p>real child</p>" };
     const Parent = {
       components: { Child },
-      template: `<div><Child /><font-awesome-icon icon="times" /></div>`,
+      template: `<div><Child /><font-awesome-icon icon="xmark" /></div>`,
     };
     const { wrapper } = mountComponent(Parent, {
       stubs: { Child: { template: "<p>stubbed child</p>" } },

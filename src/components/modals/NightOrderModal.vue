@@ -1,3 +1,4 @@
+
 <template>
   <Modal
     class="night-reference"
@@ -44,11 +45,7 @@
               backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png',
-                    ),
+                  : iconUrl(role.imageAlt || role.id),
               ),
             }"
           ></span>
@@ -71,11 +68,7 @@
               backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png',
-                    ),
+                  : iconUrl(role.imageAlt || role.id),
               ),
             }"
           ></span>
@@ -105,6 +98,7 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import { iconUrl } from "../../images";
 import cssImageUrl from "../../utils/cssImageUrl";
 
 export default {
@@ -175,6 +169,7 @@ export default {
   },
   methods: {
     cssImageUrl,
+    iconUrl,
     ...mapMutations(["toggleModal"]),
   },
 };

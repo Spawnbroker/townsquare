@@ -24,6 +24,17 @@
     </ul>
 
     <div
+      v-if="!session.isSpectator && !session.nomination && players[nominate]"
+      class="nomination-prompt"
+    >
+      <p>
+        <strong>{{ players[nominate].name }}</strong> is nominating. Choose a
+        player.
+      </p>
+      <button type="button" class="button demon" @click="cancel">Cancel</button>
+    </div>
+
+    <div
       class="bluffs"
       v-if="players.length"
       ref="bluffs"
@@ -32,8 +43,8 @@
       <h3>
         <span v-if="session.isSpectator">Other characters</span>
         <span v-else>Demon bluffs</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleBluffs" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleBluffs" />
+        <font-awesome-icon icon="circle-xmark" @click.stop="toggleBluffs" />
+        <font-awesome-icon icon="circle-plus" @click.stop="toggleBluffs" />
       </h3>
       <ul>
         <li
@@ -49,8 +60,8 @@
     <div class="fabled" :class="{ closed: !isFabledOpen }" v-if="fabled.length">
       <h3>
         <span>Fabled</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleFabled" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleFabled" />
+        <font-awesome-icon icon="circle-xmark" @click.stop="toggleFabled" />
+        <font-awesome-icon icon="circle-plus" @click.stop="toggleFabled" />
       </h3>
       <ul>
         <li
@@ -237,8 +248,9 @@ export default {
     nominatePlayer(from, to) {
       if (this.session.isSpectator || this.session.lockedVote) return;
       if (to === undefined) {
+        const alreadyNominating = this.nominate === from;
         this.cancel();
-        if (from !== this.nominate) {
+        if (!alreadyNominating) {
           this.nominate = from;
         }
       } else {
@@ -268,6 +280,21 @@ export default {
   align-items: center;
   align-content: center;
   justify-content: center;
+}
+
+.nomination-prompt {
+  position: absolute;
+  z-index: 20;
+  max-width: min(14rem, 40%);
+  padding: 0.5em 0.75em;
+  border-radius: 10px;
+  background: #171513;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
 }
 
 .circle {
@@ -329,6 +356,7 @@ export default {
           transform-origin: right center;
         }
         .fold-enter,
+        .fold-enter-from,
         .fold-leave-to {
           transform: perspective(200px) rotateY(-90deg);
         }
@@ -440,10 +468,10 @@ export default {
     svg {
       cursor: pointer;
       flex-grow: 0;
-      &.fa-times-circle {
+      &.fa-circle-xmark {
         margin-left: 1vh;
       }
-      &.fa-plus-circle {
+      &.fa-circle-plus {
         margin-left: 1vh;
         display: none;
       }
@@ -467,10 +495,10 @@ export default {
     }
   }
   &.closed {
-    svg.fa-times-circle {
+    svg.fa-circle-xmark {
       display: none;
     }
-    svg.fa-plus-circle {
+    svg.fa-circle-plus {
       display: block;
     }
     ul li {

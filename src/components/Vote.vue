@@ -24,12 +24,12 @@
           Time per player:
           <font-awesome-icon
             @mousedown.prevent="setVotingSpeed(-500)"
-            icon="minus-circle"
+            icon="circle-minus"
           />
           {{ session.votingSpeed / 1000 }}s
           <font-awesome-icon
             @mousedown.prevent="setVotingSpeed(500)"
-            icon="plus-circle"
+            icon="circle-plus"
           />
         </div>
         <div class="button-group">

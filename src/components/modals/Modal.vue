@@ -18,7 +18,7 @@
           <font-awesome-icon
             @click="close"
             class="top-right-button"
-            icon="times-circle"
+            icon="circle-xmark"
           />
         </div>
         <div class="slot">
@@ -31,6 +31,7 @@
 
 <script>
 export default {
+  emits: ["close"],
   data: function () {
     return {
       isMaximized: false,
@@ -67,12 +68,7 @@ export default {
   flex-direction: column;
   max-height: 80%;
   max-width: 80%;
-
-  .vote-history &,
-  .night-reference &,
-  .characters & {
-    overflow-y: auto;
-  }
+  overflow-y: auto;
 
   .roles &,
   .characters & {
@@ -131,6 +127,7 @@ export default {
 }
 
 .modal-fade-enter,
+.modal-fade-enter-from,
 .modal-fade-leave-active {
   opacity: 0;
 }
