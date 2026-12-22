@@ -204,6 +204,38 @@ describe("NightOrderModal", () => {
       ]);
     });
 
+    it("puts the Minion and Demon info where the official night sheet does", () => {
+      const wrapper = mountNightOrder({
+        players: 7,
+        setup: (store) => {
+          store.commit(
+            "setCustomRoles",
+            [
+              "king",
+              "snitch",
+              "magician",
+              "summoner",
+              "lunatic",
+              "poisoner",
+              "wraith",
+            ].map((id) => ({ id })),
+          );
+          store.commit("setEdition", { id: "custom", name: "Info" });
+        },
+      });
+      expect(names(wrapper, "first")).toEqual([
+        "Wraith",
+        "Magician",
+        "Minion info",
+        "Snitch",
+        "Lunatic",
+        "Summoner",
+        "Demon info & bluffs",
+        "King",
+        "Poisoner",
+      ]);
+    });
+
     it("follows a change of edition", async () => {
       const { wrapper, store } = mountComponent(NightOrderModal, {
         setupStore: (store) => store.commit("toggleModal", "nightOrder"),

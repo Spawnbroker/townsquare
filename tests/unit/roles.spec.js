@@ -89,6 +89,19 @@ describe("roles.json", () => {
     );
   });
 
+  it("wakes characters in the official night order", () => {
+    const order = (night) =>
+      rolesJSON
+        .filter((role) => role[night])
+        .sort((a, b) => a[night] - b[night])
+        .map(({ id }) => id);
+    const after = (night, id) => order(night)[order(night).indexOf(id) + 1];
+    expect(after("otherNight", "gambler")).toBe("acrobat");
+    expect(after("otherNight", "grandmother")).toBe("ravenkeeper");
+    expect(after("firstNight", "poppygrower")).toBe("yaggababble");
+    expect(order("firstNight").slice(-2)).toEqual(["leviathan", "vizier"]);
+  });
+
   it("wakes Riot at night, after the Mathematician", () => {
     const night = (id) => rolesJSON.find((role) => role.id === id).otherNight;
     expect(night("riot")).toBeGreaterThan(night("mathematician"));
