@@ -1,3 +1,4 @@
+
 <template>
   <li :style="zoom">
     <div
@@ -45,31 +46,31 @@
       <!-- Overlay icons -->
       <div class="overlay">
         <font-awesome-icon
-          icon="hand"
+          icon="hand-paper"
           class="vote"
           title="Hand UP"
           @click="vote()"
         />
         <font-awesome-icon
-          icon="xmark"
+          icon="times"
           class="vote"
           title="Hand DOWN"
           @click="vote()"
         />
         <font-awesome-icon
-          icon="circle-xmark"
+          icon="times-circle"
           class="cancel"
           title="Cancel"
           @click="cancel()"
         />
         <font-awesome-icon
-          icon="right-left"
+          icon="exchange-alt"
           class="swap"
           @click="swapPlayer(player)"
           title="Swap seats with this player"
         />
         <font-awesome-icon
-          icon="rotate-right"
+          icon="redo-alt"
           class="move"
           @click="movePlayer(player)"
           title="Move player to this seat"
@@ -92,7 +93,7 @@
 
       <!-- Ghost vote icon -->
       <font-awesome-icon
-        icon="check-to-slot"
+        icon="vote-yea"
         class="has-vote"
         v-if="player.isDead && !player.isVoteless"
         @click="updatePlayer('isVoteless', true)"
@@ -128,18 +129,18 @@
           </li>
           <template v-if="!session.isSpectator">
             <li @click="changeName">
-              <font-awesome-icon icon="user-pen" />Rename
+              <font-awesome-icon icon="user-edit" />Rename
             </li>
             <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="rotate-right" />
+              <font-awesome-icon icon="redo-alt" />
               Move player
             </li>
             <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="right-left" />
+              <font-awesome-icon icon="exchange-alt" />
               Swap seats
             </li>
             <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="circle-xmark" />
+              <font-awesome-icon icon="times-circle" />
               Remove
             </li>
             <li
@@ -183,11 +184,11 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
+            backgroundImage: cssImageUrl(
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : iconUrl(reminder.imageAlt || reminder.role)
-            })`,
+                : iconUrl(reminder.imageAlt || reminder.role),
+            ),
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -204,6 +205,7 @@
 import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
 import { iconUrl } from "../images";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
   components: {
@@ -215,7 +217,6 @@ export default {
       required: true,
     },
   },
-  emits: ["trigger"],
   computed: {
     ...mapState("players", ["players"]),
     ...mapState(["grimoire", "session"]),
@@ -251,6 +252,7 @@ export default {
     };
   },
   methods: {
+    cssImageUrl,
     iconUrl,
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
@@ -358,7 +360,6 @@ export default {
   transform: perspective(200px);
 }
 .fold-enter,
-.fold-enter-from,
 .fold-leave-to {
   transform: perspective(200px) rotateY(90deg);
 }
@@ -550,25 +551,25 @@ export default {
       fill: url(#default);
     }
     &:hover *,
-    &.fa-hand * {
+    &.fa-hand-paper * {
       fill: url(#demon);
     }
-    &.fa-xmark * {
+    &.fa-times * {
       fill: url(#townsfolk);
     }
   }
 }
 
 // other player voted yes, but is not locked yet
-#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand {
+#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand-paper {
   opacity: 0.5;
   transform: scale(1);
 }
 
 // you voted yes | a locked vote yes | a locked vote no
-#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand,
-#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand,
-#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-xmark {
+#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand-paper,
+#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand-paper,
+#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-times {
   opacity: 1;
   transform: scale(1);
 }

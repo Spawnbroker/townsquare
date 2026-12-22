@@ -1,14 +1,15 @@
+
 <template>
   <div class="token" @click="setRole" :class="[role.id]">
     <span
       class="icon"
       v-if="role.id"
       :style="{
-        backgroundImage: `url(${
+        backgroundImage: cssImageUrl(
           role.image && grimoire.isImageOptIn
             ? role.image
-            : iconUrl(role.imageAlt || role.id)
-        })`,
+            : iconUrl(role.imageAlt || role.id),
+        ),
       }"
     ></span>
     <span
@@ -32,7 +33,7 @@
         x="66.6%"
         text-anchor="middle"
         class="label mozilla"
-        :font-size="nameFontSize"
+        :font-size="role.name | nameToFontSize"
       >
         <textPath xlink:href="#curve">
           {{ role.name }}
@@ -49,6 +50,7 @@
 <script>
 import { mapState } from "vuex";
 import { iconUrl } from "../images";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
   name: "Token",
@@ -58,7 +60,6 @@ export default {
       default: () => ({}),
     },
   },
-  emits: ["set-role"],
   computed: {
     reminderLeaves: function () {
       return (
@@ -66,12 +67,16 @@ export default {
         (this.role.remindersGlobal || []).length
       );
     },
-    nameFontSize: function () {
-      return this.role.name && this.role.name.length > 10 ? "90%" : "110%";
-    },
     ...mapState(["grimoire"]),
   },
+  data() {
+    return {};
+  },
+  filters: {
+    nameToFontSize: (name) => (name && name.length > 10 ? "90%" : "110%"),
+  },
   methods: {
+    cssImageUrl,
     iconUrl,
     setRole() {
       this.$emit("set-role");

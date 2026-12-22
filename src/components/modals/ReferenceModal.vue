@@ -1,3 +1,4 @@
+
 <template>
   <Modal
     class="characters"
@@ -29,11 +30,11 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : iconUrl(role.imageAlt || role.id)
-              })`,
+                  : iconUrl(role.imageAlt || role.id),
+              ),
             }"
           ></span>
           <div class="role">
@@ -58,13 +59,13 @@
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${iconUrl(jinx.first.id)})`,
+              backgroundImage: cssImageUrl(iconUrl(jinx.first.id)),
             }"
           ></span>
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${iconUrl(jinx.second.id)})`,
+              backgroundImage: cssImageUrl(iconUrl(jinx.second.id)),
             }"
           ></span>
           <div class="role">
@@ -85,6 +86,7 @@
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
 import { iconUrl } from "../../images";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 export default {
   components: {
@@ -139,6 +141,7 @@ export default {
     ...mapState("players", ["players"]),
   },
   methods: {
+    cssImageUrl,
     iconUrl,
     ...mapMutations(["toggleModal"]),
   },

@@ -1,14 +1,15 @@
+
 <template>
   <ul class="info">
     <li
       class="edition"
       :class="['edition-' + edition.id]"
       :style="{
-        backgroundImage: `url(${
+        backgroundImage: cssImageUrl(
           edition.logo && grimoire.isImageOptIn
             ? edition.logo
-            : editionUrl(edition.id)
-        })`,
+            : editionUrl(edition.id),
+        ),
       }"
     ></li>
     <li v-if="players.length - teams.traveler < 5">Please add more players!</li>
@@ -22,44 +23,43 @@
       </span>
       <span>
         {{ teams.alive }}
-        <font-awesome-icon class="alive" icon="heart-pulse" />
+        <font-awesome-icon class="alive" icon="heartbeat" />
       </span>
       <span>
-        {{ teams.votes }}
-        <font-awesome-icon class="votes" icon="check-to-slot" />
+        {{ teams.votes }} <font-awesome-icon class="votes" icon="vote-yea" />
       </span>
     </li>
     <li v-if="players.length - teams.traveler >= 5">
       <span>
         {{ teams.townsfolk }}
-        <font-awesome-icon class="townsfolk" icon="user-group" />
+        <font-awesome-icon class="townsfolk" icon="user-friends" />
       </span>
       <span>
         {{ teams.outsider }}
         <font-awesome-icon
           class="outsider"
-          :icon="teams.outsider > 1 ? 'user-group' : 'user'"
+          :icon="teams.outsider > 1 ? 'user-friends' : 'user'"
         />
       </span>
       <span>
         {{ teams.minion }}
         <font-awesome-icon
           class="minion"
-          :icon="teams.minion > 1 ? 'user-group' : 'user'"
+          :icon="teams.minion > 1 ? 'user-friends' : 'user'"
         />
       </span>
       <span>
         {{ teams.demon }}
         <font-awesome-icon
           class="demon"
-          :icon="teams.demon > 1 ? 'user-group' : 'user'"
+          :icon="teams.demon > 1 ? 'user-friends' : 'user'"
         />
       </span>
       <span v-if="teams.traveler">
         {{ teams.traveler }}
         <font-awesome-icon
           class="traveler"
-          :icon="teams.traveler > 1 ? 'user-group' : 'user'"
+          :icon="teams.traveler > 1 ? 'user-friends' : 'user'"
         />
       </span>
       <span v-if="grimoire.isNight">
@@ -74,8 +74,13 @@
 import gameJSON from "./../game";
 import { mapState } from "vuex";
 import { editionUrl } from "../images";
+import cssImageUrl from "../utils/cssImageUrl";
 
 export default {
+  methods: {
+    cssImageUrl,
+    editionUrl,
+  },
   computed: {
     teams: function () {
       const { players } = this.$store.state.players;
@@ -94,9 +99,6 @@ export default {
     },
     ...mapState(["edition", "grimoire"]),
     ...mapState("players", ["players"]),
-  },
-  methods: {
-    editionUrl,
   },
 };
 </script>
