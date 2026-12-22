@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.1](https://github.com/Spawnbroker/townsquare/compare/v2.20.0...v2.20.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* css on choose and assign window ([#97](https://github.com/Spawnbroker/townsquare/issues/97)) (@Spawnbroker) ([9026837](https://github.com/Spawnbroker/townsquare/commit/90268371569430a2d22e001cbc92b39676fca793))
+
 ## [2.20.0](https://github.com/Spawnbroker/townsquare/compare/v2.19.2...v2.20.0) (2026-12-22)
 
 
