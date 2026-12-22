@@ -258,6 +258,13 @@ describe("store", () => {
       ).toBe(false);
     });
 
+    it("loads the Mezepheles for scripts that still call it the Mephit", () => {
+      const { store } = resetStore();
+      store.commit("setCustomRoles", [{ id: "mephit" }, { id: "Mephit" }]);
+      expect(idsOf(store.state.roles)).toEqual(["mezepheles"]);
+      expect(store.state.roles.get("mezepheles").name).toBe("Mezepheles");
+    });
+
     it("cleans up ids written in other ways", () => {
       const { store } = resetStore();
       store.commit("setCustomRoles", [
