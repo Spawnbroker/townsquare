@@ -69,12 +69,30 @@ answers `GET /healthz` with `ok`, for health checks. Metrics are off unless `MET
 > expose it directly to the internet: game traffic, including each player's private messages, would be unencrypted.
 > On a bare VM, use HTTPS mode.
 
+### Player identity
+
+Each player has a private key that only their browser and this server see. A player connects to
+`/<channel>/<playerId>` and offers two WebSocket subprotocols: `townsquare`, then their key (64 hex digits). The
+server answers with `townsquare` and knows the player by the id derived from the key: the first 128 bits of its
+SHA-256 digest, in hex. The id in the path is ignored. Others can see a player's id but can't
+connect as them, so only the player receives direct messages sent to their id. The key goes in a header rather than
+the URL because proxies log URLs more often than headers.
+
+The storyteller connects to `/<channel>/host` without a key.
+
+Every message the server relays goes out as `[command, params, from]`, with `from` set to the sender's player id or
+`host`. Anything else the sender appended is dropped, so receivers can trust `from`.
+
+Older versions of the app connect without a key, and are known by the id in their path. To keep them working until
+they update, the server still accepts these, unless the id has the format of a derived id: that would let anyone
+connect as a player who has a key. Remove this once no released version of the site connects without a key.
+
 ### Metrics
 
 The server can report Prometheus metrics: how many players are connected (`players_concurrent`), how many sessions
 are running (`channels_concurrent`), message counts (`messages_incoming`, `messages_outgoing`) and why connections
-were dropped (`connection_terminated_host`, `connection_terminated_spam`, `connection_terminated_timeout`). They
-contain only totals, never session names.
+were dropped (`connection_terminated_host`, `connection_terminated_spam`, `connection_terminated_timeout`,
+`connection_terminated_identity`). They contain only totals, never session names.
 
 Metrics are off by default. To turn them on, set the `METRICS_TOKEN` environment variable to a long random secret,
 for example from `openssl rand -hex 32`. The server then serves them at `GET /metrics` to requests that send the
