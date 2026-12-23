@@ -81,7 +81,7 @@ the URL because proxies log URLs more often than headers.
 ### Session hosts
 
 Hosting a session creates a private host key, and the session id is derived from it: the first 80 bits of the
-SHA-256 digest of `session:` and the key, in hex (`sessionIdFor`). The storyteller connects to `/<session id>/host`,
+SHA-256 digest of `session:` and the key, in hex. The storyteller connects to `/<session id>/host`,
 offering `townsquare` and the host key the same way players offer theirs. For a session id in that format, the server
 only accepts a host whose key derives that id. So nobody else can host the session, even while the storyteller is
 disconnected or after a server restart, and the server still stores nothing. Session ids are also too long to guess,
