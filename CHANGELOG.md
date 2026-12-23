@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.1](https://github.com/Spawnbroker/townsquare/compare/v2.21.0...v2.21.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* prevent players from impersonating each other ([#110](https://github.com/Spawnbroker/townsquare/issues/110)) (@Spawnbroker) ([282d51b](https://github.com/Spawnbroker/townsquare/commit/282d51b2a5027fb6e33b949ace20a413c4ef781d))
+
 ## [2.21.0](https://github.com/Spawnbroker/townsquare/compare/v2.20.1...v2.21.0) (2026-12-22)
 
 
