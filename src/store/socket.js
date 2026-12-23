@@ -1,3 +1,8 @@
+import { getIdentity } from "./identity";
+
+// players offer this WebSocket subprotocol, followed by their private key as a second one
+const PROTOCOL = "townsquare";
+
 /**
  * Read the live session server URL from the build environment.
  * Vite fills import.meta.env from the .env files at build time (.env.development, .env.production).
@@ -20,6 +25,7 @@ export class LiveSession {
     this._pingInterval = 30 * 1000; // 30 seconds between pings
     this._pingTimer = null;
     this._reconnectTimer = null;
+    this._connectAttempt = 0;
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
     // reconnect to previous session
@@ -31,9 +37,10 @@ export class LiveSession {
   /**
    * Open a new session for the passed channel.
    * @param channel
+   * @param key the player's private key; the host connects without one
    * @private
    */
-  _open(channel) {
+  _open(channel, key) {
     this.disconnect();
     if (!this._wss) {
       console.error("Live sessions are not configured: set VITE_WSS_URL");
@@ -45,6 +52,7 @@ export class LiveSession {
         channel +
         "/" +
         (this._isSpectator ? this._store.state.session.playerId : "host"),
+      key ? [PROTOCOL, key] : [],
     );
     this._socket.addEventListener("message", this._handleMessage.bind(this));
     this._socket.onopen = this._onOpen.bind(this);
@@ -133,15 +141,16 @@ export class LiveSession {
    * @private
    */
   _handleMessage({ data }) {
-    let command, params;
+    // from is who sent the message, as the live session server knows them: a player id, or "host"
+    let command, params, from;
     try {
-      [command, params] = JSON.parse(data);
+      [command, params, from] = JSON.parse(data);
     } catch (err) {
       console.log("unsupported socket message", data);
     }
     switch (command) {
       case "getGamestate":
-        this.sendGamestate(params);
+        this.sendGamestate(from);
         break;
       case "edition":
         this._updateEdition(params);
@@ -156,10 +165,10 @@ export class LiveSession {
         this._updatePlayer(params);
         break;
       case "claim":
-        this._updateSeat(params);
+        this._updateSeat(params, from);
         break;
       case "ping":
-        this._handlePing(params);
+        this._handlePing(params, from);
         break;
       case "nomination":
         if (!this._isSpectator) return;
@@ -210,43 +219,50 @@ export class LiveSession {
         this._store.commit("session/setVoteInProgress", params);
         break;
       case "vote":
-        this._handleVote(params);
+        this._handleVote(params, from);
         break;
       case "lock":
         this._handleLock(params);
         break;
       case "bye":
-        this._handleBye(params);
+        this._handleBye(from);
         break;
       case "pronouns":
-        this._updatePlayerPronouns(params);
+        this._updatePlayerPronouns(params, from);
         break;
     }
   }
 
   /**
    * Connect to a new live session, either as host or spectator.
-   * Set a unique playerId if there isn't one yet.
+   * A spectator connects with their private key, and takes the player id derived from it.
    * @param channel
+   * @returns {Promise<void>} resolves once the connection has been opened
    */
-  connect(channel) {
-    if (!this._store.state.session.playerId) {
-      this._store.commit(
-        "session/setPlayerId",
-        Math.random().toString(36).substr(2),
-      );
-    }
+  async connect(channel) {
+    const attempt = ++this._connectAttempt;
     this._pings = {};
     this._store.commit("session/setPlayerCount", 0);
     this._store.commit("session/setPing", 0);
     this._isSpectator = this._store.state.session.isSpectator;
-    this._open(channel);
+    let key;
+    if (this._isSpectator) {
+      const identity = await getIdentity();
+      // a newer connect() or a disconnect() happened while the identity was loading
+      if (attempt !== this._connectAttempt) return;
+      key = identity.key;
+      if (this._store.state.session.playerId !== identity.id) {
+        this._store.commit("session/setPlayerId", identity.id);
+      }
+    }
+    this._open(channel, key);
   }
 
   /**
    * Close the current session, if any.
    */
   disconnect() {
+    this._connectAttempt++;
     this._pings = {};
     this._store.commit("session/setPlayerCount", 0);
     this._store.commit("session/setPing", 0);
@@ -537,13 +553,15 @@ export class LiveSession {
   }
 
   /**
-   * Update a pronouns based on incoming data.
+   * Update a player's pronouns based on incoming data, if they come from the host or the player in that seat.
    * @param index
    * @param value
+   * @param from who sent them, as the server knows them
    * @private
    */
-  _updatePlayerPronouns([index, value]) {
+  _updatePlayerPronouns([index, value], from) {
     const player = this._store.state.players.players[index];
+    if (!player || !from || (from !== "host" && player.id !== from)) return;
 
     this._store.commit("players/update", {
       player,
@@ -555,11 +573,12 @@ export class LiveSession {
 
   /**
    * Handle a ping message by another player / storyteller
-   * @param playerIdOrCount
+   * @param count the number of connected players, in the host's pings
    * @param latency
+   * @param from who sent the ping, as the server knows them; the host's own housekeeping passes none
    * @private
    */
-  _handlePing([playerIdOrCount = 0, latency] = []) {
+  _handlePing([count = 0, latency] = [], from) {
     const now = new Date().getTime();
     if (!this._isSpectator) {
       // remove players that haven't sent a ping in twice the timespan
@@ -570,12 +589,12 @@ export class LiveSession {
         }
       }
       // store new player data
-      if (playerIdOrCount) {
-        this._players[playerIdOrCount] = now;
+      if (from) {
+        this._players[from] = now;
         const ping = parseInt(latency, 10);
         if (ping && ping > 0 && ping < 30 * 1000) {
           // ping to Players
-          this._pings[playerIdOrCount] = ping;
+          this._pings[from] = ping;
           const pings = Object.values(this._pings);
           this._store.commit(
             "session/setPing",
@@ -598,10 +617,10 @@ export class LiveSession {
       this._store.commit("session/setPing", parseInt(latency, 10));
     }
     // update player count
-    if (!this._isSpectator || playerIdOrCount) {
+    if (!this._isSpectator || count) {
       this._store.commit(
         "session/setPlayerCount",
-        this._isSpectator ? playerIdOrCount : Object.keys(this._players).length,
+        this._isSpectator ? count : Object.keys(this._players).length,
       );
     }
   }
@@ -634,13 +653,13 @@ export class LiveSession {
   }
 
   /**
-   * Update a player id associated with that seat.
+   * Seat the player who claimed a seat, or free their seat.
    * @param index seat index or -1
-   * @param value playerId to add / remove
+   * @param value the player id who claimed it, as the server knows them
    * @private
    */
-  _updateSeat([index, value]) {
-    if (this._isSpectator) return;
+  _updateSeat([index], value) {
+    if (this._isSpectator || !value) return;
     const property = "id";
     const players = this._store.state.players.players;
     // remove previous seat
@@ -659,7 +678,7 @@ export class LiveSession {
       this._store.commit("players/update", { player, property, value });
     }
     // update player session list as if this was a ping
-    this._handlePing([value]);
+    this._handlePing([], value);
   }
 
   /**
@@ -768,22 +787,21 @@ export class LiveSession {
       !this._isSpectator
     ) {
       // send vote only if it is your own vote or you are the storyteller
-      this._send("vote", [
-        index,
-        this._store.state.session.votes[index],
-        !this._isSpectator,
-      ]);
+      this._send("vote", [index, this._store.state.session.votes[index]]);
     }
   }
 
   /**
-   * Handle an incoming vote, but only if it is from ST or unlocked.
+   * Handle an incoming vote: from the ST for any seat, or from the player in that seat while it isn't locked yet.
    * @param index
    * @param vote
-   * @param fromST
+   * @param from who sent the vote, as the server knows them
    */
-  _handleVote([index, vote, fromST]) {
+  _handleVote([index, vote], from) {
     const { session, players } = this._store.state;
+    const fromST = from === "host";
+    const player = players.players[index];
+    if (!fromST && (!from || !player || player.id !== from)) return;
     const playerCount = players.players.length;
     const indexAdjusted =
       (index - 1 + playerCount - session.nomination[1]) % playerCount;

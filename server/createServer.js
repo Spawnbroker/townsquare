@@ -6,6 +6,12 @@ const client = require("prom-client");
 
 const PING_INTERVAL = 30000; // 30 seconds
 
+// players offer this WebSocket subprotocol, followed by their private key as a second one
+const PROTOCOL = "townsquare";
+const PLAYER_KEY = /^[0-9a-f]{64}$/;
+// the format of player ids derived from a key (see playerIdFor); older clients pick their own, shorter ids
+const DERIVED_PLAYER_ID = /^[0-9a-f]{32}$/;
+
 // only pages served from these origins may connect
 const ALLOWED_ORIGINS =
   /^(https:\/\/(www\.)?letsrerack\.com|https?:\/\/localhost(:\d+)?)$/i;
@@ -31,6 +37,39 @@ function hasMetricsToken(authorization, token) {
   // compare digests so the comparison takes the same time whatever the input, and lengths never differ
   const digest = (value) => crypto.createHash("sha256").update(value).digest();
   return crypto.timingSafeEqual(digest(match[1]), digest(token));
+}
+
+/**
+ * The public player id that belongs to a private player key: the first 128 bits of the key's SHA-256 digest, in hex.
+ * Anyone may know the id; only the key's owner can connect as it.
+ * @param key the player's private key, 64 hex digits
+ * @returns {string}
+ */
+function playerIdFor(key) {
+  return crypto.createHash("sha256").update(key).digest("hex").slice(0, 32);
+}
+
+/**
+ * The private key a client offers among its WebSocket subprotocols, after "townsquare". It travels in a header
+ * rather than the URL, which proxies are more likely to log.
+ * @param header the Sec-WebSocket-Protocol request header, if any
+ * @returns {?string} the key, or null when none is offered
+ */
+function offeredKey(header) {
+  const offered = (header || "").split(",").map((protocol) => protocol.trim());
+  if (!offered.includes(PROTOCOL)) return null;
+  return offered.find((protocol) => PLAYER_KEY.test(protocol)) || null;
+}
+
+/**
+ * Turn a parsed message into the text the relay sends on, with the sender as the relay knows them. Anything else
+ * the sender appended is dropped, so a client can't claim to be someone else.
+ * @param message [command, params]
+ * @param from the sender's player id, or "host"
+ * @returns {string} JSON of [command, params, from]
+ */
+function withSender([command, params], from) {
+  return JSON.stringify([command, params, from]);
 }
 
 function noop() {}
@@ -67,6 +106,8 @@ function createServer({
   const wss = new WebSocket.Server({
     server,
     verifyClient: (info) => isAllowedOrigin(info.origin),
+    handleProtocols: (protocols) =>
+      protocols.has(PROTOCOL) ? PROTOCOL : false,
   });
 
   // channels currently in use, by name; no prototype, so names like "constructor" are ordinary channels
@@ -106,6 +147,11 @@ function createServer({
       help: "Terminated connection due to host already present",
       registers,
     }),
+    connection_terminated_identity: new client.Counter({
+      name: "connection_terminated_identity",
+      help: "Terminated connection due to a missing or invalid player key",
+      registers,
+    }),
     connection_terminated_spam: new client.Counter({
       name: "connection_terminated_spam",
       help: "Terminated connection due to message spam",
@@ -120,10 +166,30 @@ function createServer({
 
   // a new client connects
   wss.on("connection", function connection(ws, req) {
-    // url pattern: clocktower.online/<channel>/<playerId|host>
+    // url pattern: <server>/<channel>/<playerId|host>
     const url = req.url.toLocaleLowerCase().split("/");
-    ws.playerId = url.pop();
+    const requestedId = url.pop();
     ws.channel = url.pop();
+    const key = offeredKey(req.headers["sec-websocket-protocol"]);
+    if (requestedId === "host") {
+      ws.playerId = "host";
+    } else if (key) {
+      ws.playerId = playerIdFor(key);
+    } else if (
+      ws.protocol === PROTOCOL ||
+      DERIVED_PLAYER_ID.test(requestedId)
+    ) {
+      // a derived id without its key is someone else's identity; older clients without keys still use their own ids
+      console.log(ws.channel, "player without a valid key");
+      ws.close(
+        1000,
+        "Your player identity couldn't be verified. Please reload the page.",
+      );
+      metrics.connection_terminated_identity.inc();
+      return;
+    } else {
+      ws.playerId = requestedId;
+    }
     // check for another host on this channel
     if (
       ws.playerId === "host" &&
@@ -176,13 +242,19 @@ function createServer({
         metrics.connection_terminated_spam.inc();
         return;
       }
-      const messageType = data
-        .toLocaleLowerCase()
-        .substr(1)
-        .split(",", 1)
-        .pop();
+      let parsed;
+      try {
+        parsed = JSON.parse(data);
+      } catch (e) {
+        console.log("error parsing message JSON", e);
+        return;
+      }
+      if (!Array.isArray(parsed)) return;
+      const [command, params] = parsed;
+      const messageType =
+        typeof command === "string" ? command.toLocaleLowerCase() : "";
       switch (messageType) {
-        case '"ping"':
+        case "ping":
           // ping messages will only be sent host -> all or all -> host
           channels[ws.channel].forEach(function each(client) {
             if (
@@ -190,17 +262,16 @@ function createServer({
               client.readyState === WebSocket.OPEN &&
               (ws.playerId === "host" || client.playerId === "host")
             ) {
-              client.send(
-                data.replace(
-                  /latency/,
-                  (client.latency || 0) + (ws.latency || 0),
-                ),
-              );
+              const latency = String((client.latency || 0) + (ws.latency || 0));
+              const filledIn = Array.isArray(params)
+                ? params.map((param) => (param === "latency" ? latency : param))
+                : params;
+              client.send(withSender([command, filledIn], ws.playerId));
               metrics.messages_outgoing.inc();
             }
           });
           break;
-        case '"direct"':
+        case "direct":
           // handle "direct" messages differently
           console.log(
             new Date(),
@@ -209,21 +280,18 @@ function createServer({
             ws.playerId,
             data,
           );
-          try {
-            const dataToPlayer = JSON.parse(data)[1];
-            channels[ws.channel].forEach(function each(client) {
-              if (
-                client !== ws &&
-                client.readyState === WebSocket.OPEN &&
-                dataToPlayer[client.playerId]
-              ) {
-                client.send(JSON.stringify(dataToPlayer[client.playerId]));
-                metrics.messages_outgoing.inc();
-              }
-            });
-          } catch (e) {
-            console.log("error parsing direct message JSON", e);
-          }
+          if (!params || typeof params !== "object") break;
+          channels[ws.channel].forEach(function each(client) {
+            if (
+              client !== ws &&
+              client.readyState === WebSocket.OPEN &&
+              Object.hasOwn(params, client.playerId) &&
+              Array.isArray(params[client.playerId])
+            ) {
+              client.send(withSender(params[client.playerId], ws.playerId));
+              metrics.messages_outgoing.inc();
+            }
+          });
           break;
         default:
           // all other messages
@@ -236,7 +304,7 @@ function createServer({
           );
           channels[ws.channel].forEach(function each(client) {
             if (client !== ws && client.readyState === WebSocket.OPEN) {
-              client.send(data);
+              client.send(withSender(parsed, ws.playerId));
               metrics.messages_outgoing.inc();
             }
           });
@@ -315,4 +383,9 @@ function createServer({
   return { server, wss, register, channels, close };
 }
 
-module.exports = { createServer, isAllowedOrigin, hasMetricsToken };
+module.exports = {
+  createServer,
+  isAllowedOrigin,
+  hasMetricsToken,
+  playerIdFor,
+};

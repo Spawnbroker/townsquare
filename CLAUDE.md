@@ -63,6 +63,9 @@ can construct it directly.
 - `src/store/socket.js`: the `LiveSession` client, installed as a Vuex plugin. It subscribes to store mutations and
   sends them over the WebSocket, and applies incoming messages back to the store. The host's browser is the source
   of truth; players follow it.
+- `src/store/identity.js`: each player's identity. A random private key, kept in `localStorage` (not in the store),
+  and the public player id derived from it with SHA-256, the same way the server derives it. Players send the key
+  only to the server; everyone else sees only the id.
 - `src/components/`: `App.vue` → `TownSquare.vue` (seat circle) → `Player.vue` / `Token.vue`; `Menu.vue`,
   `Vote.vue`, `TownInfo.vue`, and modal dialogs in `components/modals/` (all built on `Modal.vue`).
 - Game data is static JSON in `src/`: `roles.json` (characters), `editions.json`, `fabled.json`, `hatred.json` (jinxes),
@@ -78,6 +81,10 @@ A change that players must see usually touches four places:
 
 Guard incoming updates with `this._isSpectator` checks as the existing handlers do: hosts must not accept game
 state from players.
+
+Every relayed message arrives as `[command, params, from]`, where the server sets `from` to the sender's player id
+or `"host"`, replacing anything the sender put there. To decide who sent something (whose seat, vote or pronouns),
+use `from`, never a player id inside `params`: those can be faked.
 
 ## Code conventions
 
@@ -172,6 +179,12 @@ When drafting tickets for the user to file, keep them brief and to the point:
 - Put each body in a fenced code block so the raw markdown can be copied into GitHub.
 
 ## Gotchas
+
+- Deriving a player id needs `crypto.subtle`, which browsers only offer on secure origins: HTTPS or `localhost`.
+  Joining a session as a player from a plain-HTTP address, such as the dev server opened by LAN IP on a phone, fails.
+- The server deploys when merged, the site only on a release, so a server change must keep working with the
+  previous release of the site. The server still accepts players from versions of the app without keys, by the id
+  they name, unless it has the format of a derived id; drop that once no released version needs it.
 
 - The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
   If `VITE_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.
