@@ -6,11 +6,14 @@ const client = require("prom-client");
 
 const PING_INTERVAL = 30000; // 30 seconds
 
-// players offer this WebSocket subprotocol, followed by their private key as a second one
+// clients with a key offer this WebSocket subprotocol, followed by the key as a second one: players their player
+// key, the storyteller the session's host key
 const PROTOCOL = "townsquare";
-const PLAYER_KEY = /^[0-9a-f]{64}$/;
+const KEY = /^[0-9a-f]{64}$/;
 // the format of player ids derived from a key (see playerIdFor); older clients pick their own, shorter ids
 const DERIVED_PLAYER_ID = /^[0-9a-f]{32}$/;
+// the format of session ids derived from a host key (see sessionIdFor); older clients host sessions with shorter names
+const DERIVED_SESSION_ID = /^[0-9a-f]{20}$/;
 
 // only pages served from these origins may connect
 const ALLOWED_ORIGINS =
@@ -50,6 +53,20 @@ function playerIdFor(key) {
 }
 
 /**
+ * The session id that belongs to a private host key: the first 80 bits of the SHA-256 digest of "session:" and the
+ * key, in hex. Anyone may know the id; only the key's owner can host the session.
+ * @param key the session's private host key, 64 hex digits
+ * @returns {string}
+ */
+function sessionIdFor(key) {
+  return crypto
+    .createHash("sha256")
+    .update("session:" + key)
+    .digest("hex")
+    .slice(0, 20);
+}
+
+/**
  * The private key a client offers among its WebSocket subprotocols, after "townsquare". It travels in a header
  * rather than the URL, which proxies are more likely to log.
  * @param header the Sec-WebSocket-Protocol request header, if any
@@ -58,7 +75,7 @@ function playerIdFor(key) {
 function offeredKey(header) {
   const offered = (header || "").split(",").map((protocol) => protocol.trim());
   if (!offered.includes(PROTOCOL)) return null;
-  return offered.find((protocol) => PLAYER_KEY.test(protocol)) || null;
+  return offered.find((protocol) => KEY.test(protocol)) || null;
 }
 
 /**
@@ -149,7 +166,7 @@ function createServer({
     }),
     connection_terminated_identity: new client.Counter({
       name: "connection_terminated_identity",
-      help: "Terminated connection due to a missing or invalid player key",
+      help: "Terminated connection due to a missing or invalid player or host key",
       registers,
     }),
     connection_terminated_spam: new client.Counter({
@@ -171,7 +188,21 @@ function createServer({
     const requestedId = url.pop();
     ws.channel = url.pop();
     const key = offeredKey(req.headers["sec-websocket-protocol"]);
+    // whether this connection proved it holds the session's host key
+    let isProvenHost = false;
     if (requestedId === "host") {
+      if (DERIVED_SESSION_ID.test(ws.channel)) {
+        isProvenHost = !!key && sessionIdFor(key) === ws.channel;
+        if (!isProvenHost) {
+          console.log(ws.channel, "host without the session's key");
+          ws.close(
+            1000,
+            "Only the storyteller who started this session can host it.",
+          );
+          metrics.connection_terminated_identity.inc();
+          return;
+        }
+      }
       ws.playerId = "host";
     } else if (key) {
       ws.playerId = playerIdFor(key);
@@ -191,16 +222,22 @@ function createServer({
       ws.playerId = requestedId;
     }
     // check for another host on this channel
-    if (
-      ws.playerId === "host" &&
-      channels[ws.channel] &&
-      channels[ws.channel].some(
-        (client) =>
-          client !== ws &&
-          client.readyState === WebSocket.OPEN &&
-          client.playerId === "host",
-      )
-    ) {
+    const otherHosts =
+      ws.playerId === "host" && channels[ws.channel]
+        ? channels[ws.channel].filter(
+            (client) =>
+              client !== ws &&
+              client.readyState === WebSocket.OPEN &&
+              client.playerId === "host",
+          )
+        : [];
+    if (otherHosts.length && isProvenHost) {
+      // the storyteller is back, often before their dropped connection timed out, or opened the session elsewhere;
+      // closing normally stops the other connection from reconnecting and taking the session back
+      otherHosts.forEach((client) =>
+        client.close(1000, "This session was opened in another window."),
+      );
+    } else if (otherHosts.length) {
       console.log(ws.channel, "duplicate host");
       ws.close(1000, `The channel "${ws.channel}" already has a host`);
       metrics.connection_terminated_host.inc();
@@ -388,4 +425,5 @@ module.exports = {
   isAllowedOrigin,
   hasMetricsToken,
   playerIdFor,
+  sessionIdFor,
 };

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountComponent } from "../helpers/mount";
 import Menu from "../../../src/components/Menu.vue";
+import { hostKeyFor } from "../../../src/store/identity";
 
 const NAMES = ["Alice", "Bob", "Carol", "Dave", "Eve"];
 
@@ -348,30 +349,35 @@ describe("Menu", () => {
       ]);
     });
 
-    it("hosts a session on the chosen channel and copies the player link", async () => {
-      answerPrompt("mygame");
+    it("hosts a new session with an id only this browser can host, and copies the player link", async () => {
+      const prompt = vi.spyOn(window, "prompt");
       const { wrapper, mutations } = mountMenu();
       await openTab(wrapper, "session");
       await clickItem(wrapper, "Host");
-      expect(window.prompt.mock.calls[0][0]).toBe(
-        "Enter a channel number / name for your session",
-      );
+      await vi.waitFor(() => expect(mutations).toHaveLength(3));
+      const sessionId = mutations[2].payload;
+      expect(prompt).not.toHaveBeenCalled();
+      expect(sessionId).toMatch(/^[0-9a-f]{20}$/);
       expect(mutations).toEqual([
         { type: "session/clearVoteHistory", payload: undefined },
         { type: "session/setSpectator", payload: false },
-        { type: "session/setSessionId", payload: "mygame" },
+        { type: "session/setSessionId", payload: sessionId },
       ]);
+      expect(hostKeyFor(sessionId)).toMatch(/^[0-9a-f]{64}$/);
       expect(writeText).toHaveBeenCalledWith(
-        `${window.location.href.split("#")[0]}#mygame`,
+        `${window.location.href.split("#")[0]}#${sessionId}`,
       );
     });
 
-    it("doesn't host when the prompt is cancelled", async () => {
-      answerPrompt(null);
-      const { wrapper, mutations } = mountMenu();
-      await openTab(wrapper, "session");
-      await clickItem(wrapper, "Host");
-      expect(mutations).toEqual([]);
+    it("hosts a different session each time", async () => {
+      const hosted = async () => {
+        const { wrapper, mutations } = mountMenu();
+        await openTab(wrapper, "session");
+        await clickItem(wrapper, "Host");
+        await vi.waitFor(() => expect(mutations).toHaveLength(3));
+        return mutations[2].payload;
+      };
+      expect(await hosted()).not.toBe(await hosted());
     });
 
     it("joins a session as a player with the grimoire hidden", async () => {
@@ -379,6 +385,9 @@ describe("Menu", () => {
       const { wrapper, mutations } = mountMenu();
       await openTab(wrapper, "session");
       await clickItem(wrapper, "Join");
+      expect(window.prompt.mock.calls[0][0]).toBe(
+        "Paste the player link, or the session ID, of the session you want to join",
+      );
       expect(mutations).toEqual([
         { type: "session/clearVoteHistory", payload: undefined },
         { type: "session/setSpectator", payload: true },

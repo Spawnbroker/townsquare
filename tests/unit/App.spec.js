@@ -212,28 +212,28 @@ describe("App", () => {
 
     describe("hosting with H", () => {
       it("hosts a session", async () => {
-        answerPrompt("mygame");
         const writeText = vi.fn();
         Object.defineProperty(navigator, "clipboard", {
           value: { writeText },
           configurable: true,
         });
-        const { wrapper, mutations } = mountApp();
+        const { wrapper, store } = mountApp();
         await press(wrapper, "h");
-        expect(mutations).toContainEqual({
-          type: "session/setSessionId",
-          payload: "mygame",
-        });
+        await vi.waitFor(() =>
+          expect(store.state.session.sessionId).toMatch(/^[0-9a-f]{20}$/),
+        );
+        expect(store.state.session.isSpectator).toBe(false);
         expect(writeText).toHaveBeenCalledWith(
-          `${window.location.href.split("#")[0]}#mygame`,
+          `${window.location.href.split("#")[0]}#${
+            store.state.session.sessionId
+          }`,
         );
       });
 
       it("does nothing while already in a session", async () => {
-        const prompt = answerPrompt("mygame");
         const { wrapper, mutations } = mountApp({ setup: inLiveSession });
         await press(wrapper, "h");
-        expect(prompt).not.toHaveBeenCalled();
+        await new Promise((resolve) => setTimeout(resolve, 10));
         expect(mutations).toEqual([]);
       });
     });

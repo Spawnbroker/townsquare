@@ -12,9 +12,14 @@ describe("session store", () => {
   });
 
   describe("setSessionId", () => {
-    it("lowercases, removes non-alphanumeric characters and keeps 10 characters", () => {
-      store.commit("session/setSessionId", "AB-cd 12_34xyzQ");
-      expect(store.state.session.sessionId).toBe("abcd1234xy");
+    it("lowercases, removes non-alphanumeric characters and keeps 20 characters", () => {
+      store.commit("session/setSessionId", "AB-cd 12_34xyzQ 5678-90abcdefgh");
+      expect(store.state.session.sessionId).toBe("abcd1234xyzq567890ab");
+    });
+
+    it("keeps a whole session id made by hosting", () => {
+      store.commit("session/setSessionId", "2c0980abfb3e1ca8a252");
+      expect(store.state.session.sessionId).toBe("2c0980abfb3e1ca8a252");
     });
 
     it("accepts an empty id, which ends the session", () => {
