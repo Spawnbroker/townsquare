@@ -307,7 +307,7 @@
             "uid": "${datasource}"
           },
           "expr": "increase(connection_terminated_identity{app=\"clocktower-online\"}[$__rate_interval])",
-          "legendFormat": "invalid player key"
+          "legendFormat": "invalid key"
         }
       ],
       "fieldConfig": {

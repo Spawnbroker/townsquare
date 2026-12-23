@@ -1,7 +1,27 @@
-import { getIdentity } from "./identity";
+import { getIdentity, hostKeyFor } from "./identity";
 
-// players offer this WebSocket subprotocol, followed by their private key as a second one
+// clients with a key offer this WebSocket subprotocol, followed by the key as a second one: players their player
+// key, the host the session's host key
 const PROTOCOL = "townsquare";
+
+// commands only the host may send; players ignore them from anyone else
+const HOST_COMMANDS = new Set([
+  "edition",
+  "fabled",
+  "gs",
+  "player",
+  "nomination",
+  "swap",
+  "move",
+  "remove",
+  "marked",
+  "isNight",
+  "isVoteHistoryAllowed",
+  "votingSpeed",
+  "clearVoteHistory",
+  "isVoteInProgress",
+  "lock",
+]);
 
 /**
  * Read the live session server URL from the build environment.
@@ -37,7 +57,8 @@ export class LiveSession {
   /**
    * Open a new session for the passed channel.
    * @param channel
-   * @param key the player's private key; the host connects without one
+   * @param key the player's private key, or the host's key for this session; hosts of sessions started by older
+   *   versions of the app connect without one
    * @private
    */
   _open(channel, key) {
@@ -114,6 +135,12 @@ export class LiveSession {
         this._store.state.session.playerId,
       );
     } else {
+      // after a reload or a long drop the host hasn't heard from anyone yet, so seated players get the usual time to
+      // ping before their seats are freed
+      const now = new Date().getTime();
+      this._store.state.players.players.forEach(({ id }) => {
+        if (id) this._players[id] = now;
+      });
       this.sendGamestate();
     }
     this._ping();
@@ -147,6 +174,9 @@ export class LiveSession {
       [command, params, from] = JSON.parse(data);
     } catch (err) {
       console.log("unsupported socket message", data);
+    }
+    if (this._isSpectator && HOST_COMMANDS.has(command) && from !== "host") {
+      return;
     }
     switch (command) {
       case "getGamestate":
@@ -235,7 +265,8 @@ export class LiveSession {
 
   /**
    * Connect to a new live session, either as host or spectator.
-   * A spectator connects with their private key, and takes the player id derived from it.
+   * A spectator connects with their private key, and takes the player id derived from it. The host connects with the
+   * session's host key, if this browser started the session.
    * @param channel
    * @returns {Promise<void>} resolves once the connection has been opened
    */
@@ -254,6 +285,8 @@ export class LiveSession {
       if (this._store.state.session.playerId !== identity.id) {
         this._store.commit("session/setPlayerId", identity.id);
       }
+    } else {
+      key = hostKeyFor(channel);
     }
     this._open(channel, key);
   }

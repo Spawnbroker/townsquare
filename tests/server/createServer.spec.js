@@ -10,6 +10,7 @@ const {
   isAllowedOrigin,
   hasMetricsToken,
   playerIdFor,
+  sessionIdFor,
 } = require("../../server/createServer");
 
 const serverRequire = createRequire(
@@ -25,6 +26,12 @@ const KEY_A = "0".repeat(64);
 const ID_A = "60e05bd1b195af2f94112fa7197a5c88";
 const KEY_B = "1".repeat(64);
 const ID_B = "3138bb9bc78df27c473ecfd1410f7bd4";
+
+// private host keys and the session ids derived from them (the same pairs are in tests/unit/store/identity.spec.js)
+const HOST_KEY = "2".repeat(64);
+const SESSION = "2c0980abfb3e1ca8a252";
+const OTHER_HOST_KEY = "3".repeat(64);
+const OTHER_SESSION = "778a51aef384a6365f10";
 
 describe("createServer", () => {
   let relay;
@@ -607,6 +614,102 @@ describe("createServer", () => {
     });
   });
 
+  describe("session hosts", () => {
+    const connectHost = (key = HOST_KEY, session = SESSION) =>
+      connect(`/${session}/host`, ["townsquare", key]);
+
+    it("lets the storyteller host the session their key belongs to", async () => {
+      const host = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      const received = nextMessage(player);
+      host.send(JSON.stringify(["isNight", true]));
+      expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
+    });
+
+    it.each([
+      ["without a key", []],
+      ["with another session's key", ["townsquare", OTHER_HOST_KEY]],
+      ["with a player key", ["townsquare", KEY_A]],
+    ])(
+      "refuses a host %s, so nobody can take over the session",
+      async (_, protocols) => {
+        await start({ metricsToken: TOKEN });
+        const ws = open(`/${SESSION}/host`, ALLOWED_ORIGIN, protocols);
+        const { code, reason } = await nextClose(ws);
+        expect(code).toBe(1000);
+        expect(String(reason)).toBe(
+          "Only the storyteller who started this session can host it.",
+        );
+        expect(relay.channels[SESSION]).toBeUndefined();
+        const response = await get("/metrics", {
+          Authorization: `Bearer ${TOKEN}`,
+        });
+        expect(await response.text()).toMatch(
+          /^connection_terminated_identity\{[^}]*\} 1$/m,
+        );
+      },
+    );
+
+    it("keeps the session for its storyteller while they are away", async () => {
+      const host = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      host.close();
+      await vi.waitFor(() =>
+        expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+          ID_A,
+        ]),
+      );
+      await nextClose(open(`/${SESSION}/host`));
+
+      const returned = await connectHost();
+      const received = nextMessage(player);
+      returned.send(JSON.stringify(["isNight", false]));
+      expect(await received).toBe(JSON.stringify(["isNight", false, "host"]));
+    });
+
+    it("lets the storyteller back in before their dropped connection times out, closing the old one", async () => {
+      const oldHost = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      const oldClosed = nextClose(oldHost);
+      const newHost = await connectHost();
+      const { code, reason } = await oldClosed;
+      expect(code).toBe(1000);
+      expect(String(reason)).toBe("This session was opened in another window.");
+
+      const received = nextMessage(newHost);
+      player.send(JSON.stringify(["vote", [0, true]]));
+      expect(await received).toBe(JSON.stringify(["vote", [0, true], ID_A]));
+    });
+
+    it("lets players join without being the host", async () => {
+      await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      expect(player.readyState).toBe(WebSocket.OPEN);
+      expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+        "host",
+        ID_A,
+      ]);
+    });
+
+    it("needs nothing remembered, so the storyteller can host again after a restart", async () => {
+      await connectHost();
+      await start();
+      await connectHost();
+      await nextClose(open(`/${SESSION}/host`));
+      expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+        "host",
+      ]);
+    });
+
+    it("keeps each host key to its own session", async () => {
+      await connectHost(OTHER_HOST_KEY, OTHER_SESSION);
+      await connectHost();
+      expect(Object.keys(relay.channels).sort()).toEqual(
+        [OTHER_SESSION, SESSION].sort(),
+      );
+    });
+  });
+
   describe("limits", () => {
     /**
      * Read one counter or gauge from /metrics.
@@ -694,6 +797,15 @@ describe("playerIdFor", () => {
     [KEY_B, ID_B],
   ])("derives the public id from the key %s", (key, id) => {
     expect(playerIdFor(key)).toBe(id);
+  });
+});
+
+describe("sessionIdFor", () => {
+  it.each([
+    [HOST_KEY, SESSION],
+    [OTHER_HOST_KEY, OTHER_SESSION],
+  ])("derives the session id from the host key %s", (key, id) => {
+    expect(sessionIdFor(key)).toBe(id);
   });
 });
 

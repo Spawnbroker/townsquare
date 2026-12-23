@@ -20,6 +20,10 @@ import { getServerUrl, LiveSession } from "../../../src/store/socket";
 const PLAYER_KEY = "0".repeat(64);
 const PLAYER_ID = "60e05bd1b195af2f94112fa7197a5c88";
 
+// a session's private host key and the session id derived from it
+const HOST_KEY = "2".repeat(64);
+const SESSION = "2c0980abfb3e1ca8a252";
+
 const asPlayer = (store) => {
   localStorage.setItem("playerKey", PLAYER_KEY);
   store.commit("session/setSpectator", true);
@@ -127,9 +131,20 @@ describe("LiveSession", () => {
       expect(lastSocket().protocols).toEqual(["townsquare", PLAYER_KEY]);
     });
 
-    it("opens the host connection without a key", async () => {
+    it("opens the host connection without a key for a session started elsewhere", async () => {
       await start().connect("abc");
       expect(lastSocket().protocols).toEqual([]);
+    });
+
+    it("opens the host connection with the session's host key when this browser started it", async () => {
+      await start(() =>
+        localStorage.setItem(
+          "hostSession",
+          JSON.stringify({ id: SESSION, key: HOST_KEY }),
+        ),
+      ).connect(SESSION);
+      expect(lastSocket().url).toBe(`ws://example.test/${SESSION}/host`);
+      expect(lastSocket().protocols).toEqual(["townsquare", HOST_KEY]);
     });
 
     it("gives a new player a key, and the id derived from it", async () => {
@@ -335,6 +350,34 @@ describe("LiveSession", () => {
           expect(committed(mutation)).toEqual([
             { type: mutation, payload: params },
           ]);
+        },
+      );
+
+      it.each([
+        ["edition", { edition: { id: "bmr" } }],
+        ["fabled", [{ id: "angel" }]],
+        ["gs", { gamestate: [], isLightweight: true }],
+        ["player", { index: 0, property: "isDead", value: true }],
+        ["nomination", [0, 1]],
+        ["swap", [1, 2]],
+        ["move", [1, 2]],
+        ["remove", 3],
+        ["marked", 4],
+        ["isNight", true],
+        ["isVoteHistoryAllowed", false],
+        ["votingSpeed", 2000],
+        ["clearVoteHistory", undefined],
+        ["isVoteInProgress", true],
+        ["lock", [2, true]],
+      ])(
+        "ignores %s messages from anyone but the host",
+        async (command, params) => {
+          const { socket } = await startConnected((store) => {
+            asPlayer(store);
+            addPlayers(store, 5);
+          });
+          socket.receive(command, params, "player2");
+          expect(mutations).toEqual([]);
         },
       );
 
@@ -1166,6 +1209,57 @@ describe("LiveSession", () => {
         socket.receive("ping", ["player3", 50], "player3");
         expect(store.state.session.playerCount).toBe(1);
         expect(store.state.players.players[0].id).toBe("");
+      });
+
+      describe("after the host reloads or reconnects", () => {
+        // seats claimed before the reload, as the host's saved players have them
+        const startWithSeats = () =>
+          startConnected((store) => {
+            addPlayers(store, 3);
+            ["player2", "", "player3"].forEach((id, index) =>
+              store.commit("players/update", {
+                player: store.state.players.players[index],
+                property: "id",
+                value: id,
+              }),
+            );
+          });
+
+        const seatIds = () => store.state.players.players.map(({ id }) => id);
+
+        it("keep players in their seats, and tell everyone", async () => {
+          const { socket } = await startWithSeats();
+          expect(seatIds()).toEqual(["player2", "", "player3"]);
+          expect(store.state.session.playerCount).toBe(2);
+          socket.serverClose(1006);
+          await vi.advanceTimersByTimeAsync(3000);
+          lastSocket().open();
+          const gamestate = lastSocket().sent.find(
+            ([command]) => command === "gs",
+          );
+          expect(gamestate[1].gamestate.map(({ id }) => id)).toEqual([
+            "player2",
+            "",
+            "player3",
+          ]);
+          expect(seatIds()).toEqual(["player2", "", "player3"]);
+        });
+
+        it("keep the seat of a player who pings in time", async () => {
+          const { socket } = await startWithSeats();
+          vi.advanceTimersByTime(30 * 1000);
+          socket.receive("ping", ["player2", 50], "player2");
+          vi.advanceTimersByTime(30 * 1000 + 1);
+          socket.receive("ping", ["player2", 50], "player2");
+          expect(seatIds()).toEqual(["player2", "", ""]);
+        });
+
+        it("free the seat of a player who doesn't ping in time", async () => {
+          const { socket } = await startWithSeats();
+          vi.advanceTimersByTime(60 * 1000 + 1);
+          socket.receive("ping", ["player3", 50], "player3");
+          expect(seatIds()).toEqual(["", "", "player3"]);
+        });
       });
     });
 
