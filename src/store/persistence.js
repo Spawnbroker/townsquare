@@ -1,8 +1,18 @@
-module.exports = (store) => {
+export default (store) => {
   const updatePagetitle = (isPublic) =>
     (document.title = `Blood on the Clocktower ${
       isPublic ? "Town Square" : "Grimoire"
     }`);
+
+  // A saved item that can't be read (a bad write, or data from an older version) is skipped, so the app
+  // still starts with the default for that item instead of showing a blank page.
+  const restore = (load) => {
+    try {
+      load();
+    } catch {
+      // ignore the corrupt item
+    }
+  };
 
   // initialize data
   if (localStorage.getItem("background")) {
@@ -25,38 +35,46 @@ module.exports = (store) => {
     updatePagetitle(false);
   }
   if (localStorage.roles !== undefined) {
-    store.commit("setCustomRoles", JSON.parse(localStorage.roles));
-    store.commit("setEdition", { id: "custom" });
+    restore(() => {
+      store.commit("setCustomRoles", JSON.parse(localStorage.roles));
+      store.commit("setEdition", { id: "custom" });
+    });
   }
   if (localStorage.edition !== undefined) {
     // this will initialize state.roles for official editions
-    store.commit("setEdition", JSON.parse(localStorage.edition));
+    restore(() => store.commit("setEdition", JSON.parse(localStorage.edition)));
   }
   if (localStorage.bluffs !== undefined) {
-    JSON.parse(localStorage.bluffs).forEach((role, index) => {
-      store.commit("players/setBluff", {
-        index,
-        role: store.state.roles.get(role) || {},
-      });
-    });
+    restore(() =>
+      JSON.parse(localStorage.bluffs).forEach((role, index) => {
+        store.commit("players/setBluff", {
+          index,
+          role: store.state.roles.get(role) || {},
+        });
+      }),
+    );
   }
   if (localStorage.fabled !== undefined) {
-    store.commit("players/setFabled", {
-      fabled: JSON.parse(localStorage.fabled).map(
-        (fabled) => store.state.fabled.get(fabled.id) || fabled,
-      ),
-    });
+    restore(() =>
+      store.commit("players/setFabled", {
+        fabled: JSON.parse(localStorage.fabled).map(
+          (fabled) => store.state.fabled.get(fabled.id) || fabled,
+        ),
+      }),
+    );
   }
   if (localStorage.players) {
-    store.commit(
-      "players/set",
-      JSON.parse(localStorage.players).map((player) => ({
-        ...player,
-        role:
-          store.state.roles.get(player.role) ||
-          store.getters.rolesJSONbyId.get(player.role) ||
-          {},
-      })),
+    restore(() =>
+      store.commit(
+        "players/set",
+        JSON.parse(localStorage.players).map((player) => ({
+          ...player,
+          role:
+            store.state.roles.get(player.role) ||
+            store.getters.rolesJSONbyId.get(player.role) ||
+            {},
+        })),
+      ),
     );
   }
   /**** Session related data *****/
@@ -64,9 +82,13 @@ module.exports = (store) => {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
   }
   if (localStorage.getItem("session") && !window.location.hash.substr(1)) {
-    const [spectator, sessionId] = JSON.parse(localStorage.getItem("session"));
-    store.commit("session/setSpectator", spectator);
-    store.commit("session/setSessionId", sessionId);
+    restore(() => {
+      const [spectator, sessionId] = JSON.parse(
+        localStorage.getItem("session"),
+      );
+      store.commit("session/setSpectator", spectator);
+      store.commit("session/setSessionId", sessionId);
+    });
   }
 
   // listen to mutations
