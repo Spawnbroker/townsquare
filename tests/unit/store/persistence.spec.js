@@ -301,4 +301,31 @@ describe("persistence", () => {
       expect((await reload()).state.session.sessionId).toBe("");
     });
   });
+
+  describe("corrupt saved data", () => {
+    it.each(["roles", "edition", "bluffs", "fabled", "players", "session"])(
+      "starts with the defaults when the saved %s can't be read",
+      async (key) => {
+        localStorage.setItem(key, "{not json");
+        localStorage.setItem("muted", "1");
+        const store = await reload();
+        expect(store.state.grimoire.isMuted).toBe(true);
+        expect(store.state.edition.id).toBe("tb");
+        expect(store.state.players.players).toEqual([]);
+        expect(store.state.session.sessionId).toBe("");
+      },
+    );
+
+    it("still restores the items that can be read", async () => {
+      localStorage.setItem("players", "{not json");
+      localStorage.setItem("edition", JSON.stringify({ id: "bmr" }));
+      localStorage.setItem("bluffs", JSON.stringify(["pukka"]));
+      const store = await reload();
+      expect(store.state.edition.id).toBe("bmr");
+      expect(store.state.players.bluffs).toEqual([
+        store.state.roles.get("pukka"),
+      ]);
+      expect(store.state.players.players).toEqual([]);
+    });
+  });
 });
