@@ -20,7 +20,7 @@ const mountEditionModal = ({ open = true } = {}) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 const item = (wrapper, selector, label) =>
-  wrapper.findAll(selector).wrappers.find((li) => li.text().includes(label));
+  wrapper.findAll(selector).find((li) => li.text().includes(label));
 
 const button = (wrapper, label) => item(wrapper, ".button", label);
 
@@ -81,7 +81,7 @@ describe("EditionModal", () => {
   describe("official editions", () => {
     it("lists each edition with its logo, then custom scripts", () => {
       const { wrapper } = mountEditionModal();
-      const editions = wrapper.findAll("ul.editions li").wrappers;
+      const editions = wrapper.findAll("ul.editions li");
       expect(editions.map((li) => li.text())).toEqual([
         "Trouble Brewing",
         "Bad Moon Rising",
@@ -109,7 +109,7 @@ describe("EditionModal", () => {
       expect(wrapper.findAll(".scripts li").at(0).text()).toBe(
         "Deadly Penance Day",
       );
-      expect(wrapper.findAll(".button").wrappers.map((b) => b.text())).toEqual([
+      expect(wrapper.findAll(".button").map((b) => b.text())).toEqual([
         "Upload JSON",
         "Enter URL",
         "Use JSON from Clipboard",

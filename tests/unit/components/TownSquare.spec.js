@@ -45,7 +45,7 @@ describe("TownSquare", () => {
     it("renders a seat for each player, in order", () => {
       const { wrapper } = mountTownSquare();
       expect(
-        wrapper.findAllComponents(PlayerStub).wrappers.map((w) => w.text()),
+        wrapper.findAllComponents(PlayerStub).map((w) => w.text()),
       ).toEqual(["Alice", "Bob", "Carol", "Dave"]);
       expect(wrapper.find(".circle").classes()).toContain("size-4");
     });
@@ -107,7 +107,7 @@ describe("TownSquare", () => {
 
     it("can be closed and opened again", async () => {
       const { wrapper } = mountTownSquare();
-      const [close, open] = wrapper.findAll(".bluffs h3 .icon-stub").wrappers;
+      const [close, open] = wrapper.findAll(".bluffs h3 .icon-stub");
       await close.trigger("click");
       expect(wrapper.find(".bluffs").classes()).toContain("closed");
       await open.trigger("click");
@@ -135,9 +135,7 @@ describe("TownSquare", () => {
         setup: addFabled("angel", "doomsayer"),
       });
       expect(
-        wrapper
-          .findAll(".fabled .token textPath")
-          .wrappers.map((w) => w.text()),
+        wrapper.findAll(".fabled .token textPath").map((w) => w.text()),
       ).toEqual(["Angel", "Doomsayer"]);
     });
 
@@ -145,7 +143,7 @@ describe("TownSquare", () => {
       const { wrapper } = mountTownSquare({
         setup: addFabled("stormcatcher", "toymaker"),
       });
-      const [stormCatcher, toymaker] = wrapper.findAll(".fabled li").wrappers;
+      const [stormCatcher, toymaker] = wrapper.findAll(".fabled li");
       const first = stormCatcher.find(".night-order.first");
       expect(first.find("em").text()).toBe("1.");
       expect(first.find("span").text()).toMatch(/^Mark a good player as/);
@@ -188,7 +186,7 @@ describe("TownSquare", () => {
 
     it("can be closed and opened again", async () => {
       const { wrapper } = mountTownSquare({ setup: addFabled("angel") });
-      const [close, open] = wrapper.findAll(".fabled h3 .icon-stub").wrappers;
+      const [close, open] = wrapper.findAll(".fabled h3 .icon-stub");
       await close.trigger("click");
       expect(wrapper.find(".fabled").classes()).toContain("closed");
       await open.trigger("click");

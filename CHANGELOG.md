@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.22.0](https://github.com/Spawnbroker/townsquare/compare/v2.21.1...v2.22.0) (2026-12-23)
+
+
+### Features
+
+* only the game host can control a session ([#112](https://github.com/Spawnbroker/townsquare/issues/112)) (@Spawnbroker) ([476f4ba](https://github.com/Spawnbroker/townsquare/commit/476f4ba244a7ba0ec583ebc28f646ea950a5b8cc))
+
+## [2.21.1](https://github.com/Spawnbroker/townsquare/compare/v2.21.0...v2.21.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* prevent players from impersonating each other ([#110](https://github.com/Spawnbroker/townsquare/issues/110)) (@Spawnbroker) ([282d51b](https://github.com/Spawnbroker/townsquare/commit/282d51b2a5027fb6e33b949ace20a413c4ef781d))
+
+## [2.21.0](https://github.com/Spawnbroker/townsquare/compare/v2.20.1...v2.21.0) (2026-12-22)
+
+
+### Features
+
+* Upgrade to vue 3 ([#103](https://github.com/Spawnbroker/townsquare/issues/103)) (@Spawnbroker) ([c25b252](https://github.com/Spawnbroker/townsquare/commit/c25b252f5622d481ebf67cde1b8edecd01515df9))
+
+
+### Bug Fixes
+
+* **vote:** let storytellers cancel pending nominations ([#93](https://github.com/Spawnbroker/townsquare/issues/93)) (@GodBoii) ([2531e7c](https://github.com/Spawnbroker/townsquare/commit/2531e7c017a0fbc4aa24164c75bf631308c07b56))
+
 ## [2.20.1](https://github.com/Spawnbroker/townsquare/compare/v2.20.0...v2.20.1) (2026-12-22)
 
 

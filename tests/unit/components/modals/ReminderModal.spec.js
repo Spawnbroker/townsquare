@@ -13,7 +13,7 @@ const mountReminders = ({
   setup = () => {},
 } = {}) =>
   mountComponent(ReminderModal, {
-    propsData: { playerIndex },
+    props: { playerIndex },
     setupStore: (store) => {
       ["Alice", "Bob", "Carol"].forEach((name, index) => {
         store.commit("players/add", name);
@@ -33,12 +33,10 @@ const mountReminders = ({
   });
 
 const reminderNames = (wrapper) =>
-  wrapper.findAll("li.reminder .text").wrappers.map((text) => text.text());
+  wrapper.findAll("li.reminder .text").map((text) => text.text());
 
 const reminder = (wrapper, name) =>
-  wrapper
-    .findAll("li.reminder")
-    .wrappers.find((li) => li.find(".text").text() === name);
+  wrapper.findAll("li.reminder").find((li) => li.find(".text").text() === name);
 
 const ALWAYS = ["Is The Drunk", "Good", "Evil", "Custom note"];
 

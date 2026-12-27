@@ -69,12 +69,45 @@ answers `GET /healthz` with `ok`, for health checks. Metrics are off unless `MET
 > expose it directly to the internet: game traffic, including each player's private messages, would be unencrypted.
 > On a bare VM, use HTTPS mode.
 
+### Player identity
+
+Each player has a private key that only their browser and this server see. A player connects to
+`/<channel>/<playerId>` and offers two WebSocket subprotocols: `townsquare`, then their key (64 hex digits). The
+server answers with `townsquare` and knows the player by the id derived from the key: the first 128 bits of its
+SHA-256 digest, in hex. The id in the path is ignored. Others can see a player's id but can't
+connect as them, so only the player receives direct messages sent to their id. The key goes in a header rather than
+the URL because proxies log URLs more often than headers.
+
+### Session hosts
+
+Hosting a session creates a private host key, and the session id is derived from it: the first 80 bits of the
+SHA-256 digest of `session:` and the key, in hex. The storyteller connects to `/<session id>/host`,
+offering `townsquare` and the host key the same way players offer theirs. For a session id in that format, the server
+only accepts a host whose key derives that id. So nobody else can host the session, even while the storyteller is
+disconnected or after a server restart, and the server still stores nothing. Session ids are also too long to guess,
+so the link is needed to join.
+
+A storyteller who proves the key replaces any host connection already open in the session: usually their own
+connection that dropped but hasn't timed out yet. The old connection is closed normally, with a reason, so it doesn't
+reconnect and take the session back. A second host without the key is refused while a host is connected.
+
+If the storyteller is gone for good, nobody can take over the session: someone else hosts a new one and shares its
+link. They can bring the game across with the Game State JSON dialog, if they have a copy.
+
+Every message the server relays goes out as `[command, params, from]`, with `from` set to the sender's player id or
+`host`. Anything else the sender appended is dropped, so receivers can trust `from`.
+
+Older versions of the app connect without keys: players are known by the id in their path, and hosts pick their own
+session names. To keep them working until they update, the server still accepts these, unless the id has the format
+of a derived player or session id: that would let anyone connect as a player who has a key, or host a session started
+with one. Remove this once no released version of the site connects without keys.
+
 ### Metrics
 
 The server can report Prometheus metrics: how many players are connected (`players_concurrent`), how many sessions
 are running (`channels_concurrent`), message counts (`messages_incoming`, `messages_outgoing`) and why connections
-were dropped (`connection_terminated_host`, `connection_terminated_spam`, `connection_terminated_timeout`). They
-contain only totals, never session names.
+were dropped (`connection_terminated_host`, `connection_terminated_spam`, `connection_terminated_timeout`,
+`connection_terminated_identity`). They contain only totals, never session names.
 
 Metrics are off by default. To turn them on, set the `METRICS_TOKEN` environment variable to a long random secret,
 for example from `openssl rand -hex 32`. The server then serves them at `GET /metrics` to requests that send the

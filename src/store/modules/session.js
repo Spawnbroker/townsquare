@@ -56,7 +56,7 @@ const mutations = {
     state.sessionId = sessionId
       .toLocaleLowerCase()
       .replace(/[^0-9a-z]/g, "")
-      .substr(0, 10);
+      .substr(0, 20);
   },
   nomination(
     state,

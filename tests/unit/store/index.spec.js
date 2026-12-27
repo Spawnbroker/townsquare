@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toRaw } from "vue";
 import { resetStore } from "../helpers/mount";
 import rolesJSON from "../../../src/roles.json";
 import editionsJSON from "../../../src/editions.json";
@@ -207,7 +208,7 @@ describe("store", () => {
     it("uses the official definition of known characters, from any edition", () => {
       const { store } = resetStore();
       store.commit("setCustomRoles", [{ id: "imp" }, { id: "vortox" }]);
-      expect(store.state.roles.get("vortox")).toBe(
+      expect(toRaw(store.state.roles.get("vortox"))).toBe(
         store.getters.rolesJSONbyId.get("vortox"),
       );
       expect(store.state.roles.get("imp").name).toBe("Imp");

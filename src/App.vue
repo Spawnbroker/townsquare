@@ -23,8 +23,8 @@
     <div class="backdrop"></div>
     <transition name="blur">
       <Intro v-if="!players.length"></Intro>
-      <TownInfo v-if="players.length && !session.nomination"></TownInfo>
-      <Vote v-if="session.nomination"></Vote>
+      <Vote v-else-if="session.nomination"></Vote>
+      <TownInfo v-else></TownInfo>
     </transition>
     <TownSquare></TownSquare>
     <Menu ref="menu"></Menu>
@@ -166,6 +166,10 @@ body {
   overflow: hidden;
 }
 
+#root {
+  height: 100%;
+}
+
 @import "media";
 
 * {
@@ -235,7 +239,6 @@ ul {
   transition: all 250ms;
   filter: blur(0);
 }
-.blur-enter,
 .blur-enter-from,
 .blur-leave-to {
   opacity: 0;

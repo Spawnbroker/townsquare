@@ -9,6 +9,8 @@ const {
   createServer,
   isAllowedOrigin,
   hasMetricsToken,
+  playerIdFor,
+  sessionIdFor,
 } = require("../../server/createServer");
 
 const serverRequire = createRequire(
@@ -18,6 +20,18 @@ const WebSocket = serverRequire("ws");
 
 const ALLOWED_ORIGIN = "http://localhost";
 const TOKEN = "test-metrics-token";
+
+// private player keys and the public ids derived from them (the same pairs are in tests/unit/store/identity.spec.js)
+const KEY_A = "0".repeat(64);
+const ID_A = "60e05bd1b195af2f94112fa7197a5c88";
+const KEY_B = "1".repeat(64);
+const ID_B = "3138bb9bc78df27c473ecfd1410f7bd4";
+
+// private host keys and the session ids derived from them (the same pairs are in tests/unit/store/identity.spec.js)
+const HOST_KEY = "2".repeat(64);
+const SESSION = "2c0980abfb3e1ca8a252";
+const OTHER_HOST_KEY = "3".repeat(64);
+const OTHER_SESSION = "778a51aef384a6365f10";
 
 describe("createServer", () => {
   let relay;
@@ -53,20 +67,25 @@ describe("createServer", () => {
    * Open a WebSocket to the relay.
    * @param path /<channel>/<playerId|host>
    * @param origin the page origin the browser would send
+   * @param protocols WebSocket subprotocols to offer, e.g. ["townsquare", key]
    * @returns {WebSocket}
    */
-  const open = (path, origin = ALLOWED_ORIGIN) => {
-    const ws = new WebSocket(baseUrl + path, { origin });
+  const open = (path, origin = ALLOWED_ORIGIN, protocols = []) => {
+    const ws = new WebSocket(baseUrl + path, protocols, { origin });
     clients.push(ws);
     return ws;
   };
 
-  const connect = (path) =>
+  const connect = (path, protocols) =>
     new Promise((resolve, reject) => {
-      const ws = open(path);
+      const ws = open(path, ALLOWED_ORIGIN, protocols);
       ws.once("open", () => resolve(ws));
       ws.once("error", reject);
     });
+
+  // connect as a player with a private key, the way the app does
+  const connectWithKey = (channel, key) =>
+    connect(`/${channel}/${playerIdFor(key)}`, ["townsquare", key]);
 
   // browsers expect text frames, so only those become strings: a binary frame stays a Buffer and fails comparisons
   const text = (data, isBinary) => (isBinary ? data : data.toString());
@@ -181,22 +200,20 @@ describe("createServer", () => {
     });
   });
 
-  it("relays messages from the host to a player", async () => {
+  it("relays messages from the host to a player, naming the host as the sender", async () => {
     const host = await connect("/game1/host");
     const player = await connect("/game1/player1");
     const received = nextMessage(player);
-    const message = JSON.stringify(["isNight", true]);
-    host.send(message);
-    expect(await received).toBe(message);
+    host.send(JSON.stringify(["isNight", true]));
+    expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
   });
 
-  it("relays messages from a player to the host", async () => {
+  it("relays messages from a player to the host, naming the player as the sender", async () => {
     const host = await connect("/game1/host");
     const player = await connect("/game1/player1");
     const received = nextMessage(host);
-    const message = JSON.stringify(["vote", [0, true]]);
-    player.send(message);
-    expect(await received).toBe(message);
+    player.send(JSON.stringify(["vote", [0, true]]));
+    expect(await received).toBe(JSON.stringify(["vote", [0, true], "player1"]));
   });
 
   it("relays messages as text, which browsers receive as strings", async () => {
@@ -261,9 +278,8 @@ describe("createServer", () => {
       const player = await connect("/game1/player1");
       expect(playersIn("game1")).toEqual(["host", "player1"]);
       const received = nextMessage(player);
-      const message = JSON.stringify(["isNight", true]);
-      host.send(message);
-      expect(await received).toBe(message);
+      host.send(JSON.stringify(["isNight", true]));
+      expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
     });
 
     it("removes a terminated connection", async () => {
@@ -306,9 +322,8 @@ describe("createServer", () => {
         expect(playersIn(name)).toEqual(["host", "player1"]);
 
         const received = nextMessage(player);
-        const message = JSON.stringify(["isNight", true]);
-        host.send(message);
-        expect(await received).toBe(message);
+        host.send(JSON.stringify(["isNight", true]));
+        expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
 
         player.close();
         host.close();
@@ -385,10 +400,10 @@ describe("createServer", () => {
       const echoes = collect(sender);
       const toHost = nextMessage(host);
       const toOther = nextMessage(other);
-      const message = JSON.stringify(["vote", [1, true, false]]);
-      sender.send(message);
-      expect(await toHost).toBe(message);
-      expect(await toOther).toBe(message);
+      sender.send(JSON.stringify(["vote", [1, true]]));
+      const relayed = JSON.stringify(["vote", [1, true], "player1"]);
+      expect(await toHost).toBe(relayed);
+      expect(await toOther).toBe(relayed);
       await settle();
       expect(echoes).toEqual([]);
     });
@@ -401,7 +416,7 @@ describe("createServer", () => {
       const received = [nextMessage(player1), nextMessage(player2)];
       host.send(JSON.stringify(["ping", [2, "latency"]]));
       for (const message of await Promise.all(received)) {
-        expect(message).toMatch(/^\["ping",\[2,"\d+"\]\]$/);
+        expect(message).toMatch(/^\["ping",\[2,"\d+"\],"host"\]$/);
       }
       await settle();
       expect(echoes).toEqual([]);
@@ -414,7 +429,9 @@ describe("createServer", () => {
       const toOtherPlayer = collect(player2);
       const toHost = nextMessage(host);
       player1.send(JSON.stringify(["ping", ["player1", "latency"]]));
-      expect(await toHost).toMatch(/^\["ping",\["player1","\d+"\]\]$/);
+      expect(await toHost).toMatch(
+        /^\["ping",\["player1","\d+"\],"player1"\]$/,
+      );
       await settle();
       expect(toOtherPlayer).toEqual([]);
     });
@@ -439,10 +456,12 @@ describe("createServer", () => {
         JSON.stringify([
           "player",
           { index: 0, property: "role", value: "imp" },
+          "host",
         ]),
         JSON.stringify([
           "player",
           { index: 1, property: "role", value: "chef" },
+          "host",
         ]),
       ]);
       await settle();
@@ -456,23 +475,238 @@ describe("createServer", () => {
       player.send(
         JSON.stringify(["direct", { host: ["getGamestate", "player1"] }]),
       );
-      expect(await received).toBe(JSON.stringify(["getGamestate", "player1"]));
+      expect(await received).toBe(
+        JSON.stringify(["getGamestate", "player1", "player1"]),
+      );
     });
 
-    it("drops a direct message that isn't valid JSON, and keeps the connection", async () => {
+    it("skips direct message parts that aren't for a connected player", async () => {
       const host = await connect("/game1/host");
-      const player = await connect("/game1/player1");
+      // a name every object has, but which no direct message here addresses
+      const player = await connect("/game1/constructor");
       const toPlayer = collect(player);
-      host.send('["direct",{not json');
+      host.send(JSON.stringify(["direct", { player2: ["isNight", true] }]));
       await settle();
       expect(toPlayer).toEqual([]);
-      expect(console.log).toHaveBeenCalledWith(
-        "error parsing direct message JSON",
-        expect.any(SyntaxError),
+    });
+
+    it.each([
+      ["isn't valid JSON", '["direct",{not json'],
+      ["isn't a list", JSON.stringify({ command: "isNight" })],
+    ])(
+      "drops a message that %s, and keeps the connection",
+      async (_, message) => {
+        const host = await connect("/game1/host");
+        const player = await connect("/game1/player1");
+        const toPlayer = collect(player);
+        host.send(message);
+        await settle();
+        expect(toPlayer).toEqual([]);
+        const received = nextMessage(player);
+        host.send(JSON.stringify(["isNight", true]));
+        expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
+      },
+    );
+
+    it("logs a message that isn't valid JSON", async () => {
+      const host = await connect("/game1/host");
+      host.send("not json");
+      await vi.waitFor(() =>
+        expect(console.log).toHaveBeenCalledWith(
+          "error parsing message JSON",
+          expect.any(SyntaxError),
+        ),
       );
+    });
+
+    it("replaces a sender the client names itself", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect("/game1/player1");
+      const received = nextMessage(host);
+      player.send(JSON.stringify(["vote", [0, true], "host", "extra"]));
+      expect(await received).toBe(
+        JSON.stringify(["vote", [0, true], "player1"]),
+      );
+    });
+  });
+
+  describe("player identity", () => {
+    it("knows a player with a key by the id derived from it", async () => {
+      const host = await connect("/game1/host");
+      const player = await connectWithKey("game1", KEY_A);
+      const toHost = nextMessage(host);
+      player.send(JSON.stringify(["claim", [0, ID_A]]));
+      expect(await toHost).toBe(JSON.stringify(["claim", [0, ID_A], ID_A]));
+    });
+
+    it("uses the derived id, whatever id the address names", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect(`/game1/${ID_B}`, ["townsquare", KEY_A]);
+      const toHost = nextMessage(host);
+      player.send(JSON.stringify(["ping", [ID_B, "latency"]]));
+      expect(JSON.parse(await toHost)[2]).toBe(ID_A);
+    });
+
+    it("delivers direct messages to a player with a key, and only to them", async () => {
+      const host = await connect("/game1/host");
+      const playerA = await connectWithKey("game1", KEY_A);
+      const playerB = await connectWithKey("game1", KEY_B);
+      const toB = [];
+      playerB.on("message", (data, isBinary) => toB.push(text(data, isBinary)));
+      const toA = nextMessage(playerA);
+      host.send(JSON.stringify(["direct", { [ID_A]: ["isNight", true] }]));
+      expect(await toA).toBe(JSON.stringify(["isNight", true, "host"]));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(toB).toEqual([]);
+    });
+
+    it("agrees on the protocol, so browsers accept the connection", async () => {
+      const player = await connectWithKey("game1", KEY_A);
+      expect(player.protocol).toBe("townsquare");
+    });
+
+    it("still accepts players from older versions of the app, by the id they name", async () => {
+      const host = await connect("/game1/host");
+      const player = await connect("/game1/abc123xyz9");
+      const toHost = nextMessage(host);
+      player.send(JSON.stringify(["vote", [0, true]]));
+      expect(JSON.parse(await toHost)[2]).toBe("abc123xyz9");
+    });
+
+    it.each([
+      ["names a derived id without its key", `/game1/${ID_A}`, []],
+      ["offers the protocol without a key", "/game1/player1", ["townsquare"]],
+      ["offers a malformed key", "/game1/player1", ["townsquare", "not-a-key"]],
+    ])(
+      "refuses a player who %s, so nobody can take another's identity",
+      async (_, path, protocols) => {
+        await start({ metricsToken: TOKEN });
+        const ws = open(path, ALLOWED_ORIGIN, protocols);
+        const { code, reason } = await nextClose(ws);
+        expect(code).toBe(1000);
+        expect(String(reason)).toContain("couldn't be verified");
+        expect(relay.channels.game1).toBeUndefined();
+        const response = await get("/metrics", {
+          Authorization: `Bearer ${TOKEN}`,
+        });
+        expect(await response.text()).toMatch(
+          /^connection_terminated_identity\{[^}]*\} 1$/m,
+        );
+      },
+    );
+
+    it("doesn't let a key's player receive what is sent to another id", async () => {
+      // the attack this guards against: connecting as someone else's public id to read their private messages
+      const host = await connect("/game1/host");
+      const victim = await connectWithKey("game1", KEY_A);
+      const attacker = await connect(`/game1/player1`, ["townsquare", KEY_B]);
+      const toAttacker = [];
+      attacker.on("message", (data, isBinary) =>
+        toAttacker.push(text(data, isBinary)),
+      );
+      const toVictim = nextMessage(victim);
+      host.send(
+        JSON.stringify(["direct", { [ID_A]: ["player", { value: "imp" }] }]),
+      );
+      await toVictim;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(toAttacker).toEqual([]);
+    });
+  });
+
+  describe("session hosts", () => {
+    const connectHost = (key = HOST_KEY, session = SESSION) =>
+      connect(`/${session}/host`, ["townsquare", key]);
+
+    it("lets the storyteller host the session their key belongs to", async () => {
+      const host = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
       const received = nextMessage(player);
       host.send(JSON.stringify(["isNight", true]));
-      expect(await received).toBe(JSON.stringify(["isNight", true]));
+      expect(await received).toBe(JSON.stringify(["isNight", true, "host"]));
+    });
+
+    it.each([
+      ["without a key", []],
+      ["with another session's key", ["townsquare", OTHER_HOST_KEY]],
+      ["with a player key", ["townsquare", KEY_A]],
+    ])(
+      "refuses a host %s, so nobody can take over the session",
+      async (_, protocols) => {
+        await start({ metricsToken: TOKEN });
+        const ws = open(`/${SESSION}/host`, ALLOWED_ORIGIN, protocols);
+        const { code, reason } = await nextClose(ws);
+        expect(code).toBe(1000);
+        expect(String(reason)).toBe(
+          "Only the storyteller who started this session can host it.",
+        );
+        expect(relay.channels[SESSION]).toBeUndefined();
+        const response = await get("/metrics", {
+          Authorization: `Bearer ${TOKEN}`,
+        });
+        expect(await response.text()).toMatch(
+          /^connection_terminated_identity\{[^}]*\} 1$/m,
+        );
+      },
+    );
+
+    it("keeps the session for its storyteller while they are away", async () => {
+      const host = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      host.close();
+      await vi.waitFor(() =>
+        expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+          ID_A,
+        ]),
+      );
+      await nextClose(open(`/${SESSION}/host`));
+
+      const returned = await connectHost();
+      const received = nextMessage(player);
+      returned.send(JSON.stringify(["isNight", false]));
+      expect(await received).toBe(JSON.stringify(["isNight", false, "host"]));
+    });
+
+    it("lets the storyteller back in before their dropped connection times out, closing the old one", async () => {
+      const oldHost = await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      const oldClosed = nextClose(oldHost);
+      const newHost = await connectHost();
+      const { code, reason } = await oldClosed;
+      expect(code).toBe(1000);
+      expect(String(reason)).toBe("This session was opened in another window.");
+
+      const received = nextMessage(newHost);
+      player.send(JSON.stringify(["vote", [0, true]]));
+      expect(await received).toBe(JSON.stringify(["vote", [0, true], ID_A]));
+    });
+
+    it("lets players join without being the host", async () => {
+      await connectHost();
+      const player = await connectWithKey(SESSION, KEY_A);
+      expect(player.readyState).toBe(WebSocket.OPEN);
+      expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+        "host",
+        ID_A,
+      ]);
+    });
+
+    it("needs nothing remembered, so the storyteller can host again after a restart", async () => {
+      await connectHost();
+      await start();
+      await connectHost();
+      await nextClose(open(`/${SESSION}/host`));
+      expect(relay.channels[SESSION].map((ws) => ws.playerId)).toEqual([
+        "host",
+      ]);
+    });
+
+    it("keeps each host key to its own session", async () => {
+      await connectHost(OTHER_HOST_KEY, OTHER_SESSION);
+      await connectHost();
+      expect(Object.keys(relay.channels).sort()).toEqual(
+        [OTHER_SESSION, SESSION].sort(),
+      );
     });
   });
 
@@ -504,7 +738,7 @@ describe("createServer", () => {
       const player = await connect("/game1/player1");
       const closed = nextClose(player);
       for (let i = 0; i < 20; i++) {
-        player.send(JSON.stringify(["vote", [1, true, false]]));
+        player.send(JSON.stringify(["vote", [1, true]]));
       }
       const { code, reason } = await closed;
       expect(code).toBe(1000);
@@ -554,6 +788,24 @@ describe("createServer", () => {
       const health = await get("/healthz");
       expect(await health.text()).toBe("ok");
     });
+  });
+});
+
+describe("playerIdFor", () => {
+  it.each([
+    [KEY_A, ID_A],
+    [KEY_B, ID_B],
+  ])("derives the public id from the key %s", (key, id) => {
+    expect(playerIdFor(key)).toBe(id);
+  });
+});
+
+describe("sessionIdFor", () => {
+  it.each([
+    [HOST_KEY, SESSION],
+    [OTHER_HOST_KEY, OTHER_SESSION],
+  ])("derives the session id from the host key %s", (key, id) => {
+    expect(sessionIdFor(key)).toBe(id);
   });
 });
 

@@ -12,7 +12,7 @@ const customRole = (properties) => ({
 });
 
 const mountToken = (tokenRole, setupStore) =>
-  mountComponent(Token, { propsData: { role: tokenRole }, setupStore }).wrapper;
+  mountComponent(Token, { props: { role: tokenRole }, setupStore }).wrapper;
 
 describe("Token", () => {
   describe("an empty token", () => {
@@ -91,9 +91,7 @@ describe("Token", () => {
 
   describe("leaves", () => {
     const leaves = (wrapper) =>
-      wrapper
-        .findAll("span[class^='leaf']")
-        .wrappers.map((leaf) => leaf.classes()[0]);
+      wrapper.findAll("span[class^='leaf']").map((leaf) => leaf.classes()[0]);
 
     it("shows a left leaf for the first night and a right leaf for other nights", () => {
       expect(leaves(mountToken(role("fortuneteller")))).toEqual(

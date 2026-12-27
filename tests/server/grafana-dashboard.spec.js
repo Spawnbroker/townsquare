@@ -79,6 +79,7 @@ describe("grafana-dashboard.json", () => {
       "connection_terminated_host",
       "connection_terminated_spam",
       "connection_terminated_timeout",
+      "connection_terminated_identity",
       "process_cpu_seconds_total",
       "process_resident_memory_bytes",
     ].forEach((name) => expect(queried).toContain(name));

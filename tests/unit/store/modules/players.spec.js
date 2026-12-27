@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Vue from "vue";
-import Vuex from "vuex";
+import { createStore as createVuexStore } from "vuex";
 import players from "../../../../src/store/modules/players";
 import session from "../../../../src/store/modules/session";
 
-Vue.use(Vuex);
-
 // clearRoles reads session.isSpectator, so the store needs the session module too
-const createStore = () => new Vuex.Store({ modules: { players, session } });
+const createStore = () => createVuexStore({ modules: { players, session } });
 
 const townsfolk = (id, nights = {}) => ({ id, team: "townsfolk", ...nights });
 const traveler = (id) => ({ id, team: "traveler" });
@@ -66,11 +63,14 @@ describe("players store", () => {
         ["Cat", { role: townsfolk("c", { firstNight: 30 }) }],
         ["Dan"],
       ]);
-      const fabled = { id: "f", team: "fabled", firstNight: 5, otherNight: 25 };
-      store.commit("players/setFabled", { fabled });
+      store.commit("players/setFabled", {
+        fabled: { id: "f", team: "fabled", firstNight: 5, otherNight: 25 },
+      });
 
+      // the getter is keyed by the store's (reactive) objects, which is what components look up
       const order = store.getters["players/nightOrder"];
       const [ann, bob, cat, dan] = store.state.players.players;
+      const [fabled] = store.state.players.fabled;
       // first night: fabled (5), Bob (10), Ann and Cat (30); no night order means 0
       expect(order.get(fabled)).toEqual({ first: 1, other: 2 });
       expect(order.get(bob)).toEqual({ first: 2, other: 0 });
@@ -82,10 +82,12 @@ describe("players store", () => {
     it("nightOrder gives a fabled the same place as a player who wakes at the same time", () => {
       addPlayers([["Ann", { role: townsfolk("a", { firstNight: 10 }) }]]);
       // same first night position as Ann, and no other night position
-      const fabled = { id: "f", team: "fabled", firstNight: 10 };
-      store.commit("players/setFabled", { fabled });
+      store.commit("players/setFabled", {
+        fabled: { id: "f", team: "fabled", firstNight: 10 },
+      });
 
       const order = store.getters["players/nightOrder"];
+      const [fabled] = store.state.players.fabled;
       expect(order.get(store.state.players.players[0])).toEqual({
         first: 1,
         other: 0,

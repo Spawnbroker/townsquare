@@ -1,32 +1,30 @@
 <template>
-  <transition name="modal-fade">
-    <div class="modal-backdrop" @click="close">
-      <div
-        class="modal"
-        :class="{ maximized: isMaximized }"
-        role="dialog"
-        aria-labelledby="modalTitle"
-        aria-describedby="modalDescription"
-        @click.stop=""
-      >
-        <div class="top-right-buttons">
-          <font-awesome-icon
-            @click="isMaximized = !isMaximized"
-            class="top-right-button"
-            :icon="['fas', isMaximized ? 'window-minimize' : 'window-maximize']"
-          />
-          <font-awesome-icon
-            @click="close"
-            class="top-right-button"
-            icon="circle-xmark"
-          />
-        </div>
-        <div class="slot">
-          <slot></slot>
-        </div>
+  <div class="modal-backdrop" @click="close">
+    <div
+      class="modal"
+      :class="{ maximized: isMaximized }"
+      role="dialog"
+      aria-labelledby="modalTitle"
+      aria-describedby="modalDescription"
+      @click.stop=""
+    >
+      <div class="top-right-buttons">
+        <font-awesome-icon
+          @click="isMaximized = !isMaximized"
+          class="top-right-button"
+          :icon="['fas', isMaximized ? 'window-minimize' : 'window-maximize']"
+        />
+        <font-awesome-icon
+          @click="close"
+          class="top-right-button"
+          icon="circle-xmark"
+        />
+      </div>
+      <div class="slot">
+        <slot></slot>
       </div>
     </div>
-  </transition>
+  </div>
 </template>
 
 <script>
@@ -124,16 +122,5 @@ export default {
     max-width: 100%;
     padding: 10px;
   }
-}
-
-.modal-fade-enter,
-.modal-fade-enter-from,
-.modal-fade-leave-active {
-  opacity: 0;
-}
-
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.2s ease;
 }
 </style>

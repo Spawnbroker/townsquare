@@ -10,8 +10,9 @@ export const opened = [];
  * and close it, and read what was sent.
  */
 export class FakeWebSocket {
-  constructor(url) {
+  constructor(url, protocols = []) {
     this.url = url;
+    this.protocols = protocols;
     this.readyState = 0;
     this.sent = [];
     this.listeners = [];
@@ -35,8 +36,14 @@ export class FakeWebSocket {
     this.onopen();
   }
 
-  receive(command, params) {
-    this.receiveRaw(JSON.stringify([command, params]));
+  /**
+   * Deliver a message the way the server relays it, naming who sent it.
+   * @param command
+   * @param params
+   * @param from the sender's player id, or "host"
+   */
+  receive(command, params, from = "host") {
+    this.receiveRaw(JSON.stringify([command, params, from]));
   }
 
   receiveRaw(data) {

@@ -9,7 +9,7 @@ continuation of [bra1n/townsquare](https://github.com/bra1n/townsquare) (GPL-3.0
 attribution in the README intact.
 
 Two parts:
-- **Frontend** (`src/`): Vue 2 single-page app with Vuex, built with Vite. No router, no backend API.
+- **Frontend** (`src/`): Vue 3 single-page app with Vuex 4, built with Vite. No router, no backend API.
 - **Live session server** (`server/`): a Node WebSocket relay. It forwards messages between a storyteller
   ("host") and players in the same channel. It stores nothing and knows nothing about game rules.
   `server/createServer.js` holds the relay, `server/config.js` picks the mode from the environment (`getConfig`),
@@ -46,7 +46,7 @@ never put secrets in them.
 Use the Node version in `.nvmrc` (24; CONTRIBUTING.md recommends fnm). `npm install` fails on older Node because of
 `engines` in `package.json` and `engine-strict=true` in `.npmrc`.
 
-Tests use Vitest with `@vue/test-utils` 1 and jsdom. `vite.config.js` configures both the build and the tests (its
+Tests use Vitest with `@vue/test-utils` 2 and jsdom. `vite.config.js` configures both the build and the tests (its
 `test` section). Where test files go is a rule (see Rules below): `tests/unit/` mirrors `src/`, `tests/server/` mirrors
 `server/`. How to write them is under Writing tests. `LiveSession` is a named export of `src/store/socket.js` so tests
 can construct it directly.
@@ -63,6 +63,10 @@ can construct it directly.
 - `src/store/socket.js`: the `LiveSession` client, installed as a Vuex plugin. It subscribes to store mutations and
   sends them over the WebSocket, and applies incoming messages back to the store. The host's browser is the source
   of truth; players follow it.
+- `src/store/identity.js`: identities, derived with SHA-256 the same way the server derives them. Each player has a
+  random private key, kept in `localStorage` (not in the store), and a public player id derived from it. Hosting a
+  session creates a private host key, and the session id is derived from that, so only its storyteller can host it.
+  Keys only ever go to the server; everyone else sees only the ids.
 - `src/components/`: `App.vue` → `TownSquare.vue` (seat circle) → `Player.vue` / `Token.vue`; `Menu.vue`,
   `Vote.vue`, `TownInfo.vue`, and modal dialogs in `components/modals/` (all built on `Modal.vue`).
 - Game data is static JSON in `src/`: `roles.json` (characters), `editions.json`, `fabled.json`, `hatred.json` (jinxes),
@@ -79,6 +83,11 @@ A change that players must see usually touches four places:
 Guard incoming updates with `this._isSpectator` checks as the existing handlers do: hosts must not accept game
 state from players.
 
+Every relayed message arrives as `[command, params, from]`, where the server sets `from` to the sender's player id
+or `"host"`, replacing anything the sender put there. To decide who sent something (whose seat, vote or pronouns),
+use `from`, never a player id inside `params`: those can be faked. Players only apply commands in `HOST_COMMANDS`
+when `from` is `"host"`; add a new host-only command there.
+
 ## Code conventions
 
 Follow the existing style; match the surrounding file.
@@ -86,7 +95,7 @@ Follow the existing style; match the surrounding file.
 - Formatting is Prettier 3 with its defaults (double quotes, semicolons, 2-space indent, trailing commas,
   parentheses around arrow-function parameters), enforced through ESLint. Run `npm run lint` to auto-format rather
   than formatting by hand.
-- Vue 2 Options API (`data`, `computed`, `methods`). Read state with `mapState` / `mapGetters`; change it with
+- Vue 3 Options API (`data`, `computed`, `methods`); declare the events a component emits in `emits`. Read state with `mapState` / `mapGetters`; change it with
   `this.$store.commit("module/mutation", payload)`. Most changes are direct mutations; actions are rare (e.g. `players/randomize`, `players/clearRoles`).
 - Simple setters use the `set(key)` / `toggle(key)` helper pattern in the store modules.
 - JSDoc comments (`@param`) on store and socket functions.
@@ -106,7 +115,7 @@ refactors.
 - Components: check what they render, which events they emit and which mutations they commit. Drive them the way a
   user would, by triggering clicks and input on rendered elements, and set them up through props, slots and the store.
   Don't read or set internal state, and don't call or spy on component methods.
-- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It uses the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded. `tests/unit/setup.js` replaces the store's live session plugin with one that does nothing, so
+- Mount components with `mountComponent` from `tests/unit/helpers/mount.js`. It mounts into the page with the app's real store, returns the mutations committed from mounting on, and stubs `font-awesome-icon`. Arrange store state with its `setupStore` option, so setup mutations aren't recorded. `tests/unit/setup.js` replaces the store's live session plugin with one that does nothing, so
   committing `session/setSessionId` in a test doesn't try to connect.
 - Store modules: commit mutations and check the resulting state and getters.
 - `LiveSession`: check the messages it sends and the commits that incoming messages cause. Drive it through the fake
@@ -172,6 +181,12 @@ When drafting tickets for the user to file, keep them brief and to the point:
 - Put each body in a fenced code block so the raw markdown can be copied into GitHub.
 
 ## Gotchas
+
+- Deriving a player id needs `crypto.subtle`, which browsers only offer on secure origins: HTTPS or `localhost`.
+  Joining a session as a player from a plain-HTTP address, such as the dev server opened by LAN IP on a phone, fails.
+- The server deploys when merged, the site only on a release, so a server change must keep working with the
+  previous release of the site. The server still accepts players and hosts from versions of the app without keys,
+  unless they name a derived player or session id; drop that once no released version needs it.
 
 - The WebSocket URL is set in `.env.production`; an environment variable of the same name at build time overrides it.
   If `VITE_WSS_URL` is empty, `LiveSession` refuses to connect and logs an error.

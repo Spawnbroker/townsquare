@@ -18,6 +18,7 @@ describe("useFakeWebSocket", () => {
     useFakeWebSocket();
     const socket = new WebSocket("ws://example.test/second");
     expect(socket).toBeInstanceOf(FakeWebSocket);
+    expect(socket.protocols).toEqual([]);
     expect(opened).toEqual([socket]);
     expect(lastSocket().url).toBe("ws://example.test/second");
   });
@@ -31,6 +32,12 @@ describe("FakeWebSocket", () => {
     socket.onclose = vi.fn();
     return socket;
   };
+
+  it("records the subprotocols it was opened with", () => {
+    useFakeWebSocket();
+    const socket = new WebSocket("ws://example.test/", ["townsquare", "key"]);
+    expect(socket.protocols).toEqual(["townsquare", "key"]);
+  });
 
   it("opens when the test says so", () => {
     const socket = connect();
@@ -51,7 +58,7 @@ describe("FakeWebSocket", () => {
     expect(commands(socket)).toEqual(["ping", "vote"]);
   });
 
-  it("delivers messages to message listeners", () => {
+  it("delivers messages to message listeners, from the host unless said otherwise", () => {
     const socket = connect();
     const listener = vi.fn();
     socket.addEventListener("message", listener);
@@ -59,9 +66,11 @@ describe("FakeWebSocket", () => {
       throw new Error("not a message listener");
     });
     socket.receive("marked", 2);
+    socket.receive("vote", [1, true], "player1");
     socket.receiveRaw("not json");
     expect(listener.mock.calls).toEqual([
-      [{ data: '["marked",2]' }],
+      [{ data: '["marked",2,"host"]' }],
+      [{ data: '["vote",[1,true],"player1"]' }],
       [{ data: "not json" }],
     ]);
   });

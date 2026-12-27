@@ -33,10 +33,23 @@ describe("mountComponent", () => {
     expect(mutations).toEqual([]);
   });
 
-  it("destroys the previously mounted component", () => {
+  it("unmounts the previously mounted component", () => {
     const first = mountComponent(StoreReader).wrapper;
     mountComponent(StoreReader);
     expect(first.exists()).toBe(false);
+  });
+
+  it("mounts into the page, so tests can check what is visible", () => {
+    const Hidden = { template: `<div><p v-show="false">hidden</p></div>` };
+    const { wrapper } = mountComponent(Hidden);
+    expect(document.body.contains(wrapper.element)).toBe(true);
+    expect(wrapper.find("p").isVisible()).toBe(false);
+  });
+
+  it("removes the previous component from the page", () => {
+    const first = mountComponent(StoreReader).wrapper.element;
+    mountComponent(StoreReader);
+    expect(document.body.contains(first)).toBe(false);
   });
 
   it("lets tests start a live session without connecting", () => {
@@ -109,7 +122,7 @@ describe("resetStore", () => {
     expect(mutations).toEqual([]);
   });
 
-  it("destroys a mounted component", () => {
+  it("unmounts a mounted component", () => {
     const { wrapper } = mountComponent(StoreReader);
     resetStore();
     expect(wrapper.exists()).toBe(false);
@@ -127,16 +140,17 @@ describe("cleaning up after each test", () => {
   };
 
   it("reports a component's error once, then mounts cleanly", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error");
     const { wrapper } = mountComponent(Broken);
     await wrapper.find("button").trigger("click");
+    expect(console.error).not.toHaveBeenCalled();
     expect(() => resetStore()).toThrow("component error");
     expect(() => resetStore()).not.toThrow();
     expect(mountComponent(StoreReader).wrapper.text()).toBe("day");
     vi.restoreAllMocks();
   });
 
-  // these two run in order: the first leaves a component mounted, the second checks it was destroyed in between
+  // these two run in order: the first leaves a component mounted, the second checks it was unmounted in between
   let leftOver;
 
   it("leaves a component mounted at the end of a test", () => {
@@ -144,7 +158,7 @@ describe("cleaning up after each test", () => {
     expect(leftOver.exists()).toBe(true);
   });
 
-  it("finds it destroyed in the next test", () => {
+  it("finds it unmounted in the next test", () => {
     expect(leftOver.exists()).toBe(false);
   });
 });

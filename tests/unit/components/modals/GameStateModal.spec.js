@@ -15,7 +15,7 @@ const shownState = (wrapper) =>
   JSON.parse(wrapper.find("textarea").element.value);
 
 const button = (wrapper, label) =>
-  wrapper.findAll(".button").wrappers.find((b) => b.text() === label);
+  wrapper.findAll(".button").find((b) => b.text() === label);
 
 const playerAt = (store, index) => store.state.players.players[index];
 

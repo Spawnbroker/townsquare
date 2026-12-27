@@ -4,6 +4,9 @@
 > Town Square originally created by [Steffen Baumgart (bra1n)](https://github.com/bra1n). The original project is no
 > longer maintained; this repository picks up where it left off.
 
+> **AI disclosure:** Development on this project has been done with help from an AI
+> coding assistant. See [AI disclosure](#ai-disclosure) for what it was used for.
+
 ![social](https://user-images.githubusercontent.com/325521/102897760-d1147b00-4468-11eb-9d7b-63a204bc9fc1.png)
 
 This is an unofficial online tool to run Blood on the Clocktower games through Discord or other digital means.
@@ -108,6 +111,20 @@ For base game characters, it is sufficient to only provide the ID, similar to wh
 ## [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## [Contributing](CONTRIBUTING.md)
+
+## AI disclosure
+
+Since December 2026, this continuation has been developed with help from an AI coding assistant. It has been used for:
+
+- writing and changing code
+- writing tests
+- writing documentation, including `CLAUDE.md`, which tells the assistant how to work in this repository
+- reviewing and upgrading dependencies
+
+A person decides what changes are made, tests every change by hand, and reviews and merges every pull request. All tests and linting must pass before anything is merged.
+
+AI was not used for any visual assets, character art (which belongs to The Pandemonium
+Institute), or game data.
 
 ## Acknowledgements and Copyrights
 

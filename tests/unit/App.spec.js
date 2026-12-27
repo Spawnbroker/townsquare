@@ -71,8 +71,37 @@ describe("App", () => {
         setup: (store) =>
           store.commit("session/nomination", { nomination: [0, 1] }),
       });
+      expect(wrapper.findComponent(Intro).exists()).toBe(false);
       expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
       expect(wrapper.findComponent(Vote).exists()).toBe(true);
+    });
+
+    // the panels share one transition, which can only hold one of them at a time
+    it("shows only the intro when a nomination outlives the players", () => {
+      const { wrapper } = mountApp({
+        setup: (store) =>
+          store.commit("session/nomination", { nomination: [0, 1] }),
+      });
+      expect(wrapper.findComponent(Intro).exists()).toBe(true);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
+      expect(wrapper.findComponent(Vote).exists()).toBe(false);
+    });
+
+    it("switches panels as players join and a nomination starts and ends", async () => {
+      const { wrapper, store } = mountApp();
+      store.commit("players/add", "Alice");
+      store.commit("players/add", "Bob");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(Intro).exists()).toBe(false);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(true);
+      store.commit("session/nomination", { nomination: [0, 1] });
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(Vote).exists()).toBe(true);
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(false);
+      store.commit("session/nomination");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findComponent(TownInfo).exists()).toBe(true);
+      expect(wrapper.findComponent(Vote).exists()).toBe(false);
     });
   });
 
@@ -183,28 +212,28 @@ describe("App", () => {
 
     describe("hosting with H", () => {
       it("hosts a session", async () => {
-        answerPrompt("mygame");
         const writeText = vi.fn();
         Object.defineProperty(navigator, "clipboard", {
           value: { writeText },
           configurable: true,
         });
-        const { wrapper, mutations } = mountApp();
+        const { wrapper, store } = mountApp();
         await press(wrapper, "h");
-        expect(mutations).toContainEqual({
-          type: "session/setSessionId",
-          payload: "mygame",
-        });
+        await vi.waitFor(() =>
+          expect(store.state.session.sessionId).toMatch(/^[0-9a-f]{20}$/),
+        );
+        expect(store.state.session.isSpectator).toBe(false);
         expect(writeText).toHaveBeenCalledWith(
-          `${window.location.href.split("#")[0]}#mygame`,
+          `${window.location.href.split("#")[0]}#${
+            store.state.session.sessionId
+          }`,
         );
       });
 
       it("does nothing while already in a session", async () => {
-        const prompt = answerPrompt("mygame");
         const { wrapper, mutations } = mountApp({ setup: inLiveSession });
         await press(wrapper, "h");
-        expect(prompt).not.toHaveBeenCalled();
+        await new Promise((resolve) => setTimeout(resolve, 10));
         expect(mutations).toEqual([]);
       });
     });

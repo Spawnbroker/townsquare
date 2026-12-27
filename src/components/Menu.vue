@@ -222,6 +222,7 @@
 
 <script>
 import { mapMutations, mapState } from "vuex";
+import { createHostSession } from "../store/identity";
 
 export default {
   computed: {
@@ -240,18 +241,13 @@ export default {
         this.$store.commit("setBackground", background);
       }
     },
-    hostSession() {
+    async hostSession() {
       if (this.session.sessionId) return;
-      const sessionId = prompt(
-        "Enter a channel number / name for your session",
-        Math.round(Math.random() * 10000),
-      );
-      if (sessionId) {
-        this.$store.commit("session/clearVoteHistory");
-        this.$store.commit("session/setSpectator", false);
-        this.$store.commit("session/setSessionId", sessionId);
-        this.copySessionUrl();
-      }
+      const sessionId = await createHostSession();
+      this.$store.commit("session/clearVoteHistory");
+      this.$store.commit("session/setSpectator", false);
+      this.$store.commit("session/setSessionId", sessionId);
+      this.copySessionUrl();
     },
     copySessionUrl() {
       const url = window.location.href.split("#")[0];
@@ -282,7 +278,7 @@ export default {
     joinSession() {
       if (this.session.sessionId) return this.leaveSession();
       let sessionId = prompt(
-        "Enter the channel number / name of the session you want to join",
+        "Paste the player link, or the session ID, of the session you want to join",
       );
       if (!sessionId) return;
       if (sessionId.match(/^https?:\/\//i)) {
