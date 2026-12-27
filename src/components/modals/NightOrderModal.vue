@@ -1,3 +1,4 @@
+
 <template>
   <Modal
     class="night-reference"
@@ -41,11 +42,11 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : iconUrl(role.imageAlt || role.id)
-              })`,
+                  : iconUrl(role.imageAlt || role.id),
+              ),
             }"
           ></span>
           <span class="reminder" v-if="role.firstNightReminder">
@@ -64,11 +65,11 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
+              backgroundImage: cssImageUrl(
                 role.image && grimoire.isImageOptIn
                   ? role.image
-                  : iconUrl(role.imageAlt || role.id)
-              })`,
+                  : iconUrl(role.imageAlt || role.id),
+              ),
             }"
           ></span>
           <span class="name">
@@ -98,6 +99,7 @@
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
 import { iconUrl } from "../../images";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 export default {
   components: {
@@ -112,7 +114,7 @@ export default {
           {
             id: "evil",
             name: "Minion info",
-            firstNight: 19,
+            firstNight: 5,
             team: "minion",
             players: this.players.filter((p) => p.role.team === "minion"),
             firstNightReminder:
@@ -122,7 +124,7 @@ export default {
           {
             id: "evil",
             name: "Demon info & bluffs",
-            firstNight: 23,
+            firstNight: 8,
             team: "demon",
             players: this.players.filter((p) => p.role.team === "demon"),
             firstNightReminder:
@@ -166,6 +168,7 @@ export default {
     ...mapState("players", ["players", "fabled"]),
   },
   methods: {
+    cssImageUrl,
     iconUrl,
     ...mapMutations(["toggleModal"]),
   },

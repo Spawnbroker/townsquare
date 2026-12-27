@@ -1,3 +1,4 @@
+
 <template>
   <Modal class="editions" v-if="modals.edition" @close="toggleModal('edition')">
     <div v-if="!isCustom">
@@ -8,7 +9,7 @@
           class="edition"
           :class="['edition-' + edition.id]"
           :style="{
-            backgroundImage: `url(${editionUrl(edition.id)})`,
+            backgroundImage: cssImageUrl(editionUrl(edition.id)),
           }"
           :key="edition.id"
           @click="setEdition(edition)"
@@ -19,7 +20,7 @@
           class="edition edition-custom"
           @click="isCustom = true"
           :style="{
-            backgroundImage: `url(${editionUrl('custom')})`,
+            backgroundImage: cssImageUrl(editionUrl('custom')),
           }"
         >
           Custom Script / Characters
@@ -82,6 +83,7 @@
 import editionJSON from "../../editions";
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal";
+import cssImageUrl from "../../utils/cssImageUrl";
 import { editionUrl } from "../../images";
 
 export default {
@@ -122,6 +124,7 @@ export default {
   },
   computed: mapState(["modals"]),
   methods: {
+    cssImageUrl,
     editionUrl,
     openUpload() {
       this.$refs.upload.click();

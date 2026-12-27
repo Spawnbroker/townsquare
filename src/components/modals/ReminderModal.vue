@@ -1,3 +1,4 @@
+
 <template>
   <Modal
     v-if="modals.reminder && availableReminders.length && players[playerIndex]"
@@ -15,11 +16,11 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
+            backgroundImage: cssImageUrl(
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : iconUrl(reminder.imageAlt || reminder.role)
-            })`,
+                : iconUrl(reminder.imageAlt || reminder.role),
+            ),
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -32,6 +33,7 @@
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
 import { iconUrl } from "../../images";
+import cssImageUrl from "../../utils/cssImageUrl";
 
 /**
  * Helper function that maps a reminder name with a role-based object that provides necessary visual data.
@@ -92,6 +94,7 @@ export default {
     ...mapState("players", ["players"]),
   },
   methods: {
+    cssImageUrl,
     iconUrl,
     addReminder(reminder) {
       const player = this.$store.state.players.players[this.playerIndex];
