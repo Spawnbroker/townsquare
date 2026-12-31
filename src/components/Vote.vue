@@ -7,8 +7,7 @@
     <div class="overlay">
       <audio src="../assets/sounds/countdown.mp3" preload="auto"></audio>
       <em class="blue">{{ nominator.name }}</em> nominated
-      <em>{{ nominee.name }}</em
-      >!
+      <em>{{ nominee.name }}</em>!
       <br />
       <em class="blue">
         {{ voters.length }} vote{{ voters.length !== 1 ? "s" : "" }}
