@@ -40,11 +40,11 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vue/eslint-config-prettier": "^8.0.0",
     "@vue/test-utils": "^2.6.0",
-    "eslint": "^8.53.0",
-    "eslint-plugin-prettier": "^5.0.1",
-    "eslint-plugin-vue": "^9.18.1",
+    "eslint": "^8.57.1",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-vue": "^9.33.0",
     "jsdom": "^31.3.0",
-    "prettier": "3.0.3",
+    "prettier": "3.10.3",
     "vitest": "5.1.2"
   },
   "keywords": [
